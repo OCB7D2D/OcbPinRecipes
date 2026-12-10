@@ -85,12 +85,9 @@ public class PinRecipes : IModApi
     [HarmonyPatch("EnableWindowActionSet")]
     public class XUiWindowGroup_OnOpen
     {
-        static void Postfix(XUiC_CraftingWindowGroup __instance)
+        static void Postfix(GUIWindow __0)
         {
-            PinRecipesManager manager = PinRecipesManager.Instance;
-            manager.MenusOpen += 1;
-            if (manager.MenusOpen == 1)
-                manager.SetWidgetsDirty();
+            PinRecipesManager.Instance.OnActionSetEnabled(__0);
         }
     }
 
@@ -99,12 +96,9 @@ public class PinRecipes : IModApi
     [HarmonyPatch("DisableWindowActionSet")]
     public class XUiWindowGroup_onClose
     {
-        static void Postfix()
+        static void Postfix(GUIWindow __0)
         {
-            PinRecipesManager manager = PinRecipesManager.Instance;
-            manager.MenusOpen -= 1;
-            if (manager.MenusOpen == 0)
-                manager.SetWidgetsDirty();
+            PinRecipesManager.Instance.OnActionSetDisabled(__0);
         }
     }
 

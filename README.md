@@ -67,6 +67,7 @@ Only clone or download the repo if you know what you do!
 
 - Update for 7 Days to Die V3.4, which changes the game code this mod relies on
 - Save pinned recipes by name, so they are not lost when recipe data changes
+- Fix pinned recipe buttons getting out of sync when windows open and close
 
 ### Version 1.0.1
 

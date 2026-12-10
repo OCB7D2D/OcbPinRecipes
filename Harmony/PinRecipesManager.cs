@@ -25,7 +25,21 @@ public class PinRecipesManager
         return Instance.MenusOpen > 0;
     }
 
-    public int MenusOpen = 0;
+    private readonly HashSet<GUIWindow> windowsWithActionSet = new HashSet<GUIWindow>();
+
+    public int MenusOpen => windowsWithActionSet.Count;
+
+    public void OnActionSetEnabled(GUIWindow window)
+    {
+        if (windowsWithActionSet.Add(window) && windowsWithActionSet.Count == 1)
+            SetWidgetsDirty();
+    }
+
+    public void OnActionSetDisabled(GUIWindow window)
+    {
+        if (windowsWithActionSet.Remove(window) && windowsWithActionSet.Count == 0)
+            SetWidgetsDirty();
+    }
 
     public byte CurrentFileVersion { get; set; }
 
@@ -56,6 +70,7 @@ public class PinRecipesManager
         instance.Recipes.Clear();
         instance.Slots.Clear();
         instance.Windows.Clear();
+        instance.windowsWithActionSet.Clear();
         instance.DetachPlayerAndInventory();
         instance.CraftArea = null;
     }
