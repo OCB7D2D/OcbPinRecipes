@@ -1,0 +1,5 @@
+This 7 Days to Die crafting UI mod lets players pin multiple recipes to the HUD and adjust their required quantities. Pin/unpin means attach/remove a recipe from the on-screen list, not crafting it or using a physical pin. Double-clicking an ingredient pins its recipe; if several recipes exist, the first is pinned.
+
+The grab action transfers required ingredients from an open loot or vehicle container for pinned recipes. The hammer queues crafting in the open workstation or backpack; scrolling changes quantity and Alt-scroll selects alternatives. G is the default grab hotkey and can be changed or disabled in XML; preserve key names and the identifier grab_key_binding.
+
+Labels and button tooltips occupy narrow UI spaces: in German use Anheften/Lösen for pin/unpin and Mehr/Weniger for increase/decrease. The grab action means Zutaten entnehmen or holen from an open container, not merely selecting ingredients. Keep game terms such as HUD, workstation, recipe and ingredient clear and natural. Preserve literal \n escapes, placeholders, color tags and identifiers exactly.
