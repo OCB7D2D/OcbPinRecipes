@@ -202,7 +202,7 @@ public class PinRecipes : IModApi
             PlayerDataFile __instance,
             PooledBinaryWriter _bw)
         {
-            PinRecipesManager.Instance.WritePlayerData(_bw);
+            PinRecipesManager.Instance.WritePlayerData(_bw, __instance.id);
         }
     }
 
@@ -215,9 +215,10 @@ public class PinRecipes : IModApi
         [HarmonyPriority(200)]
         static void Postfix(
             PlayerDataFile __instance,
-            PooledBinaryReader _br)
+            PooledBinaryReader _br,
+            StreamModeRead _eStreamMode)
         {
-            PinRecipesManager.Instance.ReadPlayerData(_br, __instance.id);
+            PinRecipesManager.Instance.ReadPlayerData(_br, __instance.id, _eStreamMode);
         }
     }
 

@@ -11,11 +11,30 @@ public class PinRecipesManager
 
     public List<PinnedRecipeSDO> Recipes = new List<PinnedRecipeSDO>();
 
+    private sealed class SavedPinnedRecipe
+    {
+        public readonly string RecipeName;
+        public readonly int Count;
+        public readonly int CraftingTier;
+
+        public SavedPinnedRecipe(string recipeName, int count, int craftingTier)
+        {
+            RecipeName = recipeName;
+            Count = count;
+            CraftingTier = craftingTier;
+        }
+    }
+
+    private readonly Dictionary<int, List<SavedPinnedRecipe>> _savedRecipesByPlayer =
+        new Dictionary<int, List<SavedPinnedRecipe>>();
+
     public List<XUiC_PinnedRecipe> Slots = new List<XUiC_PinnedRecipe>();
 
     public List<XUiC_PinRecipes> Windows = new List<XUiC_PinRecipes>();
 
-    public static byte FileVersion = 3;
+    private const int PlayerDataMarker = 0x4F435052;
+
+    public static byte FileVersion = 4;
 
     public XUiC_CraftingWindowGroup CraftArea = null;
 
@@ -41,8 +60,6 @@ public class PinRecipesManager
             SetWidgetsDirty();
     }
 
-    public byte CurrentFileVersion { get; set; }
-
     public static PinRecipesManager OptInstance => instance;
 
     public static PinRecipesManager Instance
@@ -67,17 +84,21 @@ public class PinRecipesManager
     public static void Clear()
     {
         if (instance == null) return;
+        instance.DetachPlayerAndInventory();
         instance.Recipes.Clear();
         instance.Slots.Clear();
         instance.Windows.Clear();
         instance.windowsWithActionSet.Clear();
-        instance.DetachPlayerAndInventory();
+        instance._savedRecipesByPlayer.Clear();
         instance.CraftArea = null;
     }
 
     public void AttachPlayerAndInventory(XUi xui)
     {
+        int previousEntityId = Player?.entityId ?? -1;
         XUI = xui; Player = xui?.playerUI?.entityPlayer;
+        if (Player != null && Player.entityId != previousEntityId)
+            LoadRecipesForPlayer(Player.entityId);
         if (xui?.PlayerInventory != null) xui.PlayerInventory.OnBackpackItemsChanged += OnInventoryChanged;
         if (xui?.PlayerInventory != null) xui.PlayerInventory.OnToolbeltItemsChanged += OnInventoryChanged;
         if (QuestEventManager.Current != null) QuestEventManager.Current.SkillPointSpent += OnSkillPointSpent;
@@ -86,6 +107,7 @@ public class PinRecipesManager
 
     public void DetachPlayerAndInventory()
     {
+        if (Player != null) StoreRecipesForPlayer(Player.entityId);
         if (XUI?.PlayerInventory != null) XUI.PlayerInventory.OnBackpackItemsChanged -= OnInventoryChanged;
         if (XUI?.PlayerInventory != null) XUI.PlayerInventory.OnToolbeltItemsChanged -= OnInventoryChanged;
         if (QuestEventManager.Current != null) QuestEventManager.Current.SkillPointSpent -= OnSkillPointSpent;
@@ -210,62 +232,108 @@ public class PinRecipesManager
     // Without our "fix", the recipes would then get somewhat synced.
     // I believe under the hood this may also trigger other edge cases.
     // Btw. we store into `Saves/{World}/{SaveGame}/Player/EOS_XYZ.ttp`
-    public void ReadPlayerData(PooledBinaryReader br, int entityId)
+    public void ReadPlayerData(PooledBinaryReader br, int entityId, StreamModeRead streamMode)
     {
-        // Check if we are reading for the same entityID
-        // Otherwise we do not update our pinned recipes
-        // But we must still fully consume the packet
-        bool isSameUser = (Player == null || Player.entityId == entityId);
-        if (isSameUser == true) Recipes.Clear();
+        List<SavedPinnedRecipe> savedRecipes = new List<SavedPinnedRecipe>();
+        long startPosition = br.BaseStream.Position;
+        bool hasMarker = br.BaseStream.Length - startPosition >= sizeof(int)
+            && br.ReadInt32() == PlayerDataMarker;
+        bool hasData = hasMarker;
+        byte fileVersion = 0;
+        if (hasMarker)
+        {
+            fileVersion = br.ReadByte();
+        }
+        else if (streamMode == StreamModeRead.Persistency && startPosition < br.BaseStream.Length)
+        {
+            br.BaseStream.Position = startPosition;
+            fileVersion = br.ReadByte();
+            hasData = true;
+        }
+        else
+        {
+            br.BaseStream.Position = startPosition;
+        }
 
-        // Check if we have additional data to be read
-        // This way we should be able to upgrade the stream if needed
-        if (br.BaseStream.Position >= br.BaseStream.Length)
+        if (hasData)
+        {
+            int count = br.ReadInt32();
+            for (int index = 0; index < count; ++index)
+            {
+                int amount = br.ReadInt32();
+                int tier = br.ReadInt32();
+                string recipeName = fileVersion >= 3
+                    ? br.ReadString()
+                    : GetLegacyRecipeName(br.ReadInt32());
+                if (recipeName != null)
+                    savedRecipes.Add(new SavedPinnedRecipe(recipeName, amount, tier));
+            }
+        }
+        else if (streamMode == StreamModeRead.Persistency)
         {
             Log.Warning("OcbPinRecipes: Vanilla game detected, user data will be upgraded");
-            return;
         }
 
-        CurrentFileVersion = br.ReadByte();
-        int count = br.ReadInt32();
-
-        for (int index = 0; index < count; ++index)
-        {
-            int amount = br.ReadInt32();
-            int tier = br.ReadInt32();
-            Recipe recipe = null;
-            if (CurrentFileVersion >= 3)
-            {
-                recipe = CraftingManager.GetRecipe(br.ReadString());
-            }
-            else
-            {
-                int hash = br.ReadInt32();
-                foreach (Recipe candidate in CraftingManager.GetRecipes())
-                {
-                    if (candidate.GetHashCode() != hash) continue;
-                    recipe = candidate;
-                    break;
-                }
-            }
-            if (isSameUser == false || recipe == null) continue;
-            Recipes.Add(new PinnedRecipeSDO(recipe, amount, CraftArea, tier));
-        }
-        // Make sure to update all slots
-        for (int i = 0; i < Slots.Count; i++)
-            HandleSlotUpdate(i);
+        _savedRecipesByPlayer[entityId] = savedRecipes;
+        if (Player != null && Player.entityId == entityId)
+            LoadRecipesForPlayer(entityId);
     }
 
-    // Append pinned recipes to user data
-    public void WritePlayerData(PooledBinaryWriter bw)
+    private static string GetLegacyRecipeName(int hash)
     {
-        bw.Write(FileVersion);
-        bw.Write(Recipes.Count);
+        foreach (Recipe recipe in CraftingManager.GetRecipes())
+            if (recipe.GetHashCode() == hash)
+                return recipe.GetName();
+        return null;
+    }
+
+    private void StoreRecipesForPlayer(int entityId)
+    {
+        List<SavedPinnedRecipe> savedRecipes = new List<SavedPinnedRecipe>();
         foreach (PinnedRecipeSDO recipe in Recipes)
+            savedRecipes.Add(new SavedPinnedRecipe(recipe.Recipe.GetName(), recipe.Count, recipe.CraftingTier));
+        _savedRecipesByPlayer[entityId] = savedRecipes;
+    }
+
+    private void LoadRecipesForPlayer(int entityId)
+    {
+        Recipes.Clear();
+        if (_savedRecipesByPlayer.TryGetValue(entityId, out List<SavedPinnedRecipe> savedRecipes))
+        {
+            foreach (SavedPinnedRecipe savedRecipe in savedRecipes)
+            {
+                Recipe recipe = CraftingManager.GetRecipe(savedRecipe.RecipeName);
+                if (recipe != null)
+                    Recipes.Add(new PinnedRecipeSDO(recipe, savedRecipe.Count, CraftArea, savedRecipe.CraftingTier));
+            }
+        }
+        for (int index = 0; index < Slots.Count; index++)
+            HandleSlotUpdate(index);
+        SetWidgetsDirty();
+    }
+
+    // Append the matching player's pinned recipes to their player data
+    public void WritePlayerData(PooledBinaryWriter bw, int entityId)
+    {
+        List<SavedPinnedRecipe> savedRecipes;
+        if (Player != null && Player.entityId == entityId)
+        {
+            StoreRecipesForPlayer(entityId);
+            savedRecipes = _savedRecipesByPlayer[entityId];
+        }
+        else if (!_savedRecipesByPlayer.TryGetValue(entityId, out savedRecipes))
+        {
+            savedRecipes = new List<SavedPinnedRecipe>();
+        }
+
+        bw.Write(PlayerDataMarker);
+        bw.Write(FileVersion);
+        bw.Write(savedRecipes.Count);
+        foreach (SavedPinnedRecipe recipe in savedRecipes)
         {
             bw.Write(recipe.Count);
             bw.Write(recipe.CraftingTier);
-            bw.Write(recipe.Recipe.GetName());
+            bw.Write(recipe.RecipeName);
         }
     }
 
