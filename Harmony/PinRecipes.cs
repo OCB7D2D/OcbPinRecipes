@@ -37,19 +37,6 @@ public class PinRecipes : IModApi
         }
     }
 
-    // Register event handlers when game starts
-    [HarmonyPatch(typeof(XUiC_LootWindow))]
-    [HarmonyPatch("OpenContainer")]
-    public class XUiC_LootContainer_OpenContainer
-    {
-        static void Postfix(XUiC_LootWindow __instance)
-        {
-            if (XUiC_PinRecipes.CtrlAction == null) return;
-            __instance.xui.CalloutWindow?.AddCallout(XUiC_PinRecipes.CtrlBtn,
-                "igcoPinGrab", XUiC_GamepadCalloutWindow.CalloutType.MenuLoot);
-        }
-    }
-
     // Patch into where regular windows are also opened
     // Note: It seems to me this is called pretty often!
     // Note: But all other windows do exactly the same!
@@ -391,6 +378,9 @@ public class PinRecipes : IModApi
         {
             __instance.xui?.GetWindow("windowPinRecipes")?
                 .Controller?.Parent?.RefreshBindings();
+            if (XUiC_PinRecipes.CtrlAction == null) return;
+            __instance.xui.CalloutWindow?.AddCallout(XUiC_PinRecipes.CtrlBtn,
+                "igcoPinGrab", XUiC_GamepadCalloutWindow.CalloutType.MenuLoot);
         }
     }
 
