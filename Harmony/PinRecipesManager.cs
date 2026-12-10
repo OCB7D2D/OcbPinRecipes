@@ -124,10 +124,21 @@ public class PinRecipesManager
     public void SetCraftArea(XUiC_CraftingWindowGroup area, bool force = false)
     {
         if (CraftArea == area && !force) return;
-        foreach (var recipe in Recipes)
-            recipe.UpdateCraftArea(area);
+        // Set first, as counting reads the workstation input from it
         CraftArea = area;
+        foreach (var recipe in Recipes)
+        {
+            recipe.UpdateCraftArea(area);
+            recipe.OnInventoryChanged();
+        }
         SetWidgetsDirty();
+    }
+
+    // Recount when the contents of the open workstation change
+    public void RefreshCraftArea(XUiC_CraftingWindowGroup area)
+    {
+        if (area != null && CraftArea == area)
+            SetCraftArea(area, true);
     }
 
     private void OnSkillPointSpent(string skillName)
@@ -142,6 +153,16 @@ public class PinRecipesManager
         foreach (var slot in Slots)
             slot.ReAssign();
         SetWidgetsDirty();
+    }
+
+    // Input slots that crafting takes ingredients from, if the window has
+    // any. What goes into the forge is only there to be melted down.
+    public static XUiC_WorkstationInputGrid GetCraftingInput(XUiC_CraftingWindowGroup area)
+    {
+        var workstation = area as XUiC_WorkstationWindowGroup;
+        if (workstation == null) return null;
+        var input = workstation.inputWindow as XUiC_WorkstationInputGrid;
+        return input is XUiC_WorkstationMaterialInputGrid ? null : input;
     }
 
     public static XUiC_CraftingWindowGroup GetOpenCraftingWindow()

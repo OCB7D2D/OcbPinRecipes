@@ -146,15 +146,38 @@ public class PinRecipes : IModApi
         }
     }
 
-    // Update state when tools are changed in workstation
-    [HarmonyPatch(typeof(XUiC_WorkstationToolGrid))]
-    [HarmonyPatch("UpdateBackend")]
-    public class XUiC_WorkstationToolGrid_UpdateBackend
+    // Update state when workstation slots are changed by the user
+    [HarmonyPatch]
+    public class XUiC_WorkstationGrid_UpdateBackend
     {
-        static void Postfix(XUiC_WorkstationToolGrid __instance)
+        static IEnumerable<MethodBase> TargetMethods()
         {
-            if (__instance?.WindowGroup?.Controller is XUiC_WorkstationWindowGroup window)
-                PinRecipesManager.Instance.SetCraftArea(window, true);
+            yield return AccessTools.Method(typeof(XUiC_WorkstationToolGrid), "UpdateBackend");
+            yield return AccessTools.Method(typeof(XUiC_WorkstationInputGrid), "UpdateBackend");
+            yield return AccessTools.Method(typeof(XUiC_WorkstationFuelGrid), "UpdateBackend");
+            yield return AccessTools.Method(typeof(XUiC_WorkstationOutputGrid), "UpdateBackend");
+        }
+
+        static void Postfix(XUiController __instance)
+        {
+            PinRecipesManager.OptInstance?.RefreshCraftArea(
+                __instance?.WindowGroup?.Controller as XUiC_WorkstationWindowGroup);
+        }
+    }
+
+    // Update state when the workstation itself changes its slots
+    [HarmonyPatch]
+    public class XUiC_WorkstationWindowGroup_TileEntityChanged
+    {
+        static IEnumerable<MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(XUiC_WorkstationWindowGroup), "TileEntity_InputChanged");
+            yield return AccessTools.Method(typeof(XUiC_WorkstationWindowGroup), "TileEntity_FuelChanged");
+        }
+
+        static void Postfix(XUiC_WorkstationWindowGroup __instance)
+        {
+            PinRecipesManager.OptInstance?.RefreshCraftArea(__instance);
         }
     }
 

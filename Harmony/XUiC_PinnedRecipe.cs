@@ -274,6 +274,7 @@ public class XUiC_PinnedRecipe : XUiController
 
         EntityPlayerLocal player = xui.playerUI.entityPlayer;
         List<ItemStack> allItemStacks = xui.PlayerInventory.GetAllItemStacks();
+        bool hasQualityIngredient = false;
         // Process all ingredients and adjust counts
         foreach (var ingredient in RDO.Ingredients)
         {
@@ -281,6 +282,7 @@ public class XUiC_PinnedRecipe : XUiController
             var itemValue = ingredient.Ingredient.itemValue;
             if (itemValue.HasQuality)
             {
+                hasQualityIngredient = true;
                 // This branch is called for e.g. car batteries
                 // Otherwise we don't give correct items back on cancel
                 List<ItemValue> available = new List<ItemValue>();
@@ -305,8 +307,13 @@ public class XUiC_PinnedRecipe : XUiController
                     itemValue, ingredient.Need);
             }
         }
-        // Check if we have the required materials in the inventory
-        if (!xui.PlayerInventory.HasItems(_recipe.ingredients, Amount)) return;
+        XUiC_WorkstationInputGrid inputGrid =
+            PinRecipesManager.GetCraftingInput(craftArea);
+        bool useWorkstationInput = !hasQualityIngredient
+            && inputGrid != null
+            && inputGrid.HasItems(_recipe.ingredients, Amount);
+        bool usePlayerInventory = xui.PlayerInventory.HasItems(_recipe.ingredients, Amount);
+        if (!useWorkstationInput && !usePlayerInventory) return;
         // Enqueue items to crafted after requirements are checked
         if (craftArea.AddItemToQueue(_recipe, Amount))
         {
@@ -322,8 +329,11 @@ public class XUiC_PinnedRecipe : XUiController
                 // Vanilla now gets this info directly?
                 // FieldHasQueueChanged.SetValue(workstation, true);
             }
-            // Consume the items once we scheduled the crafting
-            xui.PlayerInventory.RemoveItems(_recipe.ingredients, Amount);
+            // Consume from the source that satisfied the full ingredient list
+            if (useWorkstationInput)
+                inputGrid.RemoveItems(_recipe.ingredients, Amount);
+            else
+                xui.PlayerInventory.RemoveItems(_recipe.ingredients, Amount);
             // Unpin the recipe, it fulfilled its purpose
             PinRecipesManager.Instance.UnpinRecipe(RDO);
         }

@@ -60,11 +60,12 @@ public class PinnedIngredientSDO
     }
 
     // Call this when inventory has changed
-    public void RecalcAvailable(XUi xui)
+    public void RecalcAvailable(XUi xui, XUiC_WorkstationInputGrid inputGrid)
     {
         if (xui?.PlayerInventory == null) return;
-        Available = xui.PlayerInventory.
-            GetItemCount(Ingredient.itemValue);
+        Available = inputGrid == null
+            ? xui.PlayerInventory.GetItemCount(Ingredient.itemValue)
+            : inputGrid.GetItemCount(Ingredient.itemValue);
     }
 
 }

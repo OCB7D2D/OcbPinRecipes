@@ -69,6 +69,7 @@ Only clone or download the repo if you know what you do!
 - Save pinned recipes by name, so they are not lost when recipe data changes
 - Fix pinned recipe buttons getting out of sync when windows open and close
 - Keep pinned recipes separate for each player instead of sharing one list
+- Fix ingredient counts and crafting for recipes pinned at a workstation
 
 ### Version 1.0.1
 

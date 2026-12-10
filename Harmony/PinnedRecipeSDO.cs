@@ -51,7 +51,7 @@ public class PinnedRecipeSDO
         count = Math.Min(count, 9999);
         if (Count == count) return;
         Count = count; // Update
-        UpdateIsCraftable();
+        OnInventoryChanged();
     }
 
     // Updates `CorrectArea` from the given window reference
@@ -88,17 +88,27 @@ public class PinnedRecipeSDO
         // Check if recipe is locked for user
         IsLocked = !CanCraftQuality() ||
             !Recipe.IsUnlocked(player);
-        // Update if we can craft it
-        UpdateIsCraftable();
+        OnInventoryChanged();
     }
 
     // Call this when inventory changed
     public void OnInventoryChanged()
     {
         var xui = PinRecipesManager.Instance?.XUI;
+        if (xui?.PlayerInventory == null) return;
+
+        XUiC_WorkstationInputGrid inputGrid = PinRecipesManager
+            .GetCraftingInput(PinRecipesManager.OptInstance?.CraftArea);
+        bool useInputGrid = inputGrid != null;
+        foreach (PinnedIngredientSDO ingredient in Ingredients)
+        {
+            if (useInputGrid && (ingredient.Ingredient.itemValue.HasQuality
+                || inputGrid.GetItemCount(ingredient.ItemValue) < ingredient.Needed))
+                useInputGrid = false;
+        }
         // Also cache a few things from ingredients
         for (int i = 0; i < Ingredients.Count; i++)
-            Ingredients[i].RecalcAvailable(xui);
+            Ingredients[i].RecalcAvailable(xui, useInputGrid ? inputGrid : null);
         // Update if we can craft it
         UpdateIsCraftable();
     }
