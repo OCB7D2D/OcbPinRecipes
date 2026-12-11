@@ -291,8 +291,7 @@ static class ModXmlPatcher
         public bool PreviousResult;
     }
 
-    // Entry point instead of (private) `XmlPatcher.singlePatch`
-    // Implements conditional patching and also allows includes
+    // Dispatch XML entries while supporting conditional branches and includes
     private static bool ApplyPatchEntry(XmlFile _targetFile, XmlFile _patchFile,
         XElement _patchElement, Mod _patchingMod, ref ParserStack stack)
     {

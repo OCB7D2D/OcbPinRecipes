@@ -79,7 +79,6 @@ public class PinnedRecipeSDO
     public void OnUserStatsChanged()
     {
         if (!PinRecipesManager.HasInstance) return;
-        // ToDo: is there a more direct way to get this?
         var player = PinRecipesManager.Instance.Player;
         // Bail out early if no user is attached yet
         if (player == null) return;
@@ -96,7 +95,6 @@ public class PinnedRecipeSDO
     // Call this when inventory changed
     public void OnInventoryChanged()
     {
-        // ToDo: is there a more direct way to get this?
         var xui = PinRecipesManager.Instance?.XUI;
         // Also cache a few things from ingredients
         for (int i = 0; i < Ingredients.Count; i++)
@@ -148,7 +146,7 @@ public class PinnedRecipeSDO
         return false;
     }
 
-    public bool CraftingRequirementsValid(XUiC_WorkstationWindowGroup win, bool includeFuel = false)
+    public bool CraftingRequirementsValid(XUiC_WorkstationWindowGroup win)
     {
         if (Recipe == null) return false;
         if (win.toolWindow is XUiC_WorkstationToolGrid tools)
@@ -162,11 +160,11 @@ public class PinnedRecipeSDO
         return true;
     }
 
-    public bool CraftingRequirementsValid(XUiC_CraftingWindowGroup win, bool includeFuel = false)
+    public bool CraftingRequirementsValid(XUiC_CraftingWindowGroup win)
     {
         if (win is XUiC_WorkstationWindowGroup workstation)
         {
-            return CraftingRequirementsValid(workstation, includeFuel);
+            return CraftingRequirementsValid(workstation);
         }
         return true;
     }

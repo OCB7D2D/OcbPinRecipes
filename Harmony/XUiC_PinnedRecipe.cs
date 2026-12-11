@@ -240,8 +240,7 @@ public class XUiC_PinnedRecipe : XUiController
         SetAllChildrenDirty();
     }
 
-    // Most complex functionality I had to copy in order to support
-    // Let's hope I got all the math correct to not allow any cheating ;)
+    // Queue an adjusted recipe after validating all crafting requirements
     // Note: maybe we should enforce an update of the cached values?
     private void OnCraft(XUiController _sender, int _mouseButton)
     {
@@ -315,7 +314,7 @@ public class XUiC_PinnedRecipe : XUiController
             {
                 if (workstation.fuelWindow is XUiC_WorkstationFuelGrid grid)
                 {
-                    if (RDO.CraftingRequirementsValid(workstation, true))
+                    if (RDO.CraftingRequirementsValid(workstation))
                     {
                         grid.TurnOn();
                     }

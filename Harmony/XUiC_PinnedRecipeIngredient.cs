@@ -56,8 +56,6 @@ public class XUiC_PinnedRecipeIngredient : XUiController
         }
 
         // Check if we have ambiguous recipes
-        // ToDo: maybe we can optimize a little?
-        // Like checking for same craft area etc
         if (recipes.Count > 1)
         {
             GameManager.ShowTooltip(
