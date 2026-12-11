@@ -15,7 +15,7 @@ public class PinRecipesManager
 
     public List<XUiC_PinRecipes> Windows = new List<XUiC_PinRecipes>();
 
-    public static byte FileVersion = 2;
+    public static byte FileVersion = 3;
 
     public XUiC_CraftingWindowGroup CraftArea = null;
 
@@ -120,13 +120,10 @@ public class PinRecipesManager
             ui.SetAllChildrenDirty();
     }
 
-    // Refresh loot containers on "Unpin"
+    // Refresh the shared loot window on "Unpin"
     // Currently only refreshes "grab" icon
     public void RefreshContainers()
     {
-        var vehicle = XUI?.FindWindowGroupByName(XUiC_VehicleStorageWindowGroup.ID);
-        if (vehicle != null && vehicle.IsOpen)
-            vehicle.RefreshBindingsSelfAndChildren();
         var loot = XUI?.FindWindowGroupByName(XUiC_LootWindowGroup.ID);
         if (loot != null && loot.IsOpen)
             loot.RefreshBindingsSelfAndChildren();
@@ -221,12 +218,23 @@ public class PinRecipesManager
         {
             int amount = br.ReadInt32();
             int tier = br.ReadInt32();
-            int hash = br.ReadInt32();
-            if (isSameUser == false) continue;
-            if (CraftingManager.GetRecipe(hash) is Recipe recipe)
+            Recipe recipe = null;
+            if (CurrentFileVersion >= 3)
             {
-                Recipes.Add(new PinnedRecipeSDO(recipe, amount, CraftArea, tier));
+                recipe = CraftingManager.GetRecipe(br.ReadString());
             }
+            else
+            {
+                int hash = br.ReadInt32();
+                foreach (Recipe candidate in CraftingManager.GetRecipes())
+                {
+                    if (candidate.GetHashCode() != hash) continue;
+                    recipe = candidate;
+                    break;
+                }
+            }
+            if (isSameUser == false || recipe == null) continue;
+            Recipes.Add(new PinnedRecipeSDO(recipe, amount, CraftArea, tier));
         }
         // Make sure to update all slots
         for (int i = 0; i < Slots.Count; i++)
@@ -242,7 +250,7 @@ public class PinRecipesManager
         {
             bw.Write(recipe.Count);
             bw.Write(recipe.CraftingTier);
-            bw.Write(recipe.Recipe.GetHashCode());
+            bw.Write(recipe.Recipe.GetName());
         }
     }
 
@@ -362,43 +370,27 @@ public class PinRecipesManager
         return changed;
     }
 
-    private void GrabIngredients(ITileEntityLootable container)
+    private void GrabIngredients(TEFeatureStorage container)
     {
         if (XUI == null) return;
         if (container == null) return;
         var inventory = XUI.PlayerInventory;
         if (inventory == null) return;
-        // Fetch ingredients for all pinned recipes
-        ItemStack[] slots = container.items;
+        ItemStack[] slots = new ItemStack[container.ItemGrid.Length];
+        for (int index = 0; index < slots.Length; index++)
+            slots[index] = container.ItemGrid[index].Clone();
         if (GrabRequiredItems(inventory, ref slots, Recipes))
         {
-            // Re-implement `TileEntityChanged`, since it is private
-            // E.g. see how `TileEntityLootContainer.UpdateSlot` works
-            for (int index = 0; index < container.listeners.Count; ++index)
-                container.listeners[index].OnTileEntityChanged(container);
-            // See `SetEmpty()`
-            container.bTouched = true;
+            for (int index = 0; index < slots.Length; index++)
+                container.UpdateSlot(index, slots[index]);
             container.SetModified();
         }
     }
 
-    private void GrabIngredients(Bag container)
-    {
-        if (XUI == null) return;
-        if (container == null) return;
-        var inventory = XUI.PlayerInventory;
-        if (inventory == null) return;
-        // Fetch ingredients for all pinned recipes
-        ItemStack[] slots = container.GetSlots();
-        if (GrabRequiredItems(inventory, ref slots, Recipes))
-            container.SetSlots(slots);
-    }
-
     public void GrabIngredients()
     {
-        if (XUI == null) return;
-        if (XUI.lootContainer != null) GrabIngredients(XUI.lootContainer);
-        else if (XUI.vehicle?.bag != null) GrabIngredients(XUI.vehicle.bag);
+        if (XUI?.LootContainer != null)
+            GrabIngredients(XUI.LootContainer);
     }
 
 }

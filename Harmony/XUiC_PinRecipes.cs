@@ -24,12 +24,16 @@ public class XUiC_PinRecipes : XUiController
         if (GetChildById("btnGrab") is XUiController grab) grab.OnPress += OnGrab;
         // Must fetch from other node, since window group has no custom attributes
         var attributes = xui?.GetWindow("windowPinRecipes")?.Controller?.CustomAttributes;
-        if (attributes.TryGetValue("grab_key_binding", out string value))
-            KeyBinding = EnumParser.Parse<KeyCode>(value);
-        if (attributes.TryGetValue("grab_ctrl_icon", out string icon))
-            CtrlBtn = EnumParser.Parse<UIUtils.ButtonIcon>(icon);
-        attributes.TryGetValue("grab_ctrl_binding", out CtrlBinding);
-        ID = WindowGroup.ID;
+        if (attributes != null)
+        {
+            if (attributes.TryGetValue("grab_key_binding", out object value))
+                KeyBinding = EnumParser.Parse<KeyCode>(value.ToString());
+            if (attributes.TryGetValue("grab_ctrl_icon", out object icon))
+                CtrlBtn = EnumParser.Parse<UIUtils.ButtonIcon>(icon.ToString());
+            if (attributes.TryGetValue("grab_ctrl_binding", out object binding))
+                CtrlBinding = binding?.ToString();
+        }
+        ID = WindowGroup.Id;
         IsDirty = true;
     }
 
@@ -132,12 +136,9 @@ public class XUiC_PinRecipes : XUiController
                     value = "0";
                 return true;
             case "hasContainer":
-                value = false.ToString();
-                // Checking xui.lootContainer seems to early for here
-                if (xui?.playerUI?.windowManager is GUIWindowManager mgr)
-                    if (PinRecipesManager.IsMenuOpen() && PinRecipesManager.HasRecipes)
-                        value = (mgr.IsWindowOpen("looting") ||
-                            xui?.vehicle?.bag != null).ToString();
+                value = (PinRecipesManager.IsMenuOpen()
+                    && PinRecipesManager.HasRecipes
+                    && xui?.LootContainer != null).ToString();
                 return true;
             case "isMenuOpen":
             case "hasCraftArea": // deprecated

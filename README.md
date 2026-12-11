@@ -63,6 +63,11 @@ Only clone or download the repo if you know what you do!
 
 ## Changelog
 
+### Unreleased
+
+- Update for 7 Days to Die V3.4, which changes the game code this mod relies on
+- Save pinned recipes by name, so they are not lost when recipe data changes
+
 ### Version 1.0.1
 
 - Update for 7D2D V2.3 stable

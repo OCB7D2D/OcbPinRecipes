@@ -45,7 +45,7 @@ public class PinRecipes : IModApi
         static void Postfix(XUiC_LootWindow __instance)
         {
             if (XUiC_PinRecipes.CtrlAction == null) return;
-            __instance.xui.calloutWindow.AddCallout(XUiC_PinRecipes.CtrlBtn,
+            __instance.xui.CalloutWindow?.AddCallout(XUiC_PinRecipes.CtrlBtn,
                 "igcoPinGrab", XUiC_GamepadCalloutWindow.CalloutType.MenuLoot);
         }
     }
@@ -61,7 +61,8 @@ public class PinRecipes : IModApi
         {
             if (GameManager.Instance.IsPaused()) return;
             if (XUiC_PinRecipes.ID == string.Empty) return;
-            ___windowManager.OpenIfNotOpen(XUiC_PinRecipes.ID, false);
+            if (!___windowManager.IsWindowOpen(XUiC_PinRecipes.ID))
+                ___windowManager.Open(XUiC_PinRecipes.ID, false);
         }
     }
 
@@ -73,8 +74,9 @@ public class PinRecipes : IModApi
         static void Postfix(XUiC_InGameMenuWindow __instance)
         {
             if (!GameManager.Instance.IsPaused()) return;
-            __instance.xui.playerUI.windowManager
-                .CloseIfOpen(XUiC_PinRecipes.ID);
+            GUIWindowManager windowManager = __instance.xui.playerUI.windowManager;
+            if (windowManager.IsWindowOpen(XUiC_PinRecipes.ID))
+                windowManager.Close(XUiC_PinRecipes.ID);
         }
     }
 
@@ -258,26 +260,6 @@ public class PinRecipes : IModApi
         }
     }
 
-    // Add new field to vehicle containers
-    [HarmonyPatch(typeof(XUiC_VehicleContainer))]
-    [HarmonyPatch("GetBindingValueInternal")]
-    public class XUiC_VehicleContainer_GetBindingValue
-    {
-        static bool Prefix(
-            ref string _value,
-            string _bindingName,
-            ref bool __result)
-        {
-            if (_bindingName == "hasPinnedRecipes")
-            {
-                _value = PinRecipesManager.HasRecipes.ToString();
-                __result = true;
-                return false;
-            }
-            return true;
-        }
-    }
-
     // ****************************************************
     // Implementation for grabbing ingredients from loot:
     // ****************************************************
@@ -406,28 +388,5 @@ public class PinRecipes : IModApi
         }
     }
 
-    // Register handlers when loot windows open/close
-    [HarmonyPatch(typeof(XUiC_VehicleContainer))]
-    [HarmonyPatch("OnOpen")]
-    public class XUiC_VehicleContainer_OnOpen
-    {
-        static void Postfix(XUiC_LootWindow __instance)
-        {
-            __instance.xui?.GetWindow("windowPinRecipes")?
-                .Controller?.Parent?.RefreshBindings();
-        }
-    }
-
-    // Register handlers when loot windows open/close
-    [HarmonyPatch(typeof(XUiC_VehicleContainer))]
-    [HarmonyPatch("OnClose")]
-    public class XUiC_VehicleContainer_OnClose
-    {
-        static void Postfix(XUiC_LootWindow __instance)
-        {
-            __instance.xui?.GetWindow("windowPinRecipes")?
-                .Controller?.Parent?.RefreshBindings();
-        }
-    }
 
 }

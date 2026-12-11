@@ -269,7 +269,8 @@ public class XUiC_PinnedRecipe : XUiController
             craftingTime = XUiM_Recipes.GetRecipeCraftTime(xui, Recipe),
             craftingToolType = Recipe.craftingToolType,
             craftingTier = RDO.CraftingTier,
-            tags = Recipe.tags
+            tags = Recipe.tags,
+            UseIngredientModifier = false
         };
 
         EntityPlayerLocal player = xui.playerUI.entityPlayer;
@@ -304,11 +305,6 @@ public class XUiC_PinnedRecipe : XUiController
                 _recipe.AddIngredient(
                     itemValue, ingredient.Need);
             }
-            // Weird case, but needed for dedicated server support
-            // Seems TFP has "abused" this property a little in
-            // order to return the correct stuff back on cancel!?
-            // Only required for dynamic `CraftingIngredientCount`
-            _recipe.scrapable |= ingredient.Need != ingredient.Ingredient.count;
         }
         // Check if we have the required materials in the inventory
         if (!xui.PlayerInventory.HasItems(_recipe.ingredients, Amount)) return;

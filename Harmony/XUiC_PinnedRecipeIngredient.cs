@@ -87,7 +87,7 @@ public class XUiC_PinnedRecipeIngredient : XUiController
             // This at least hides them, and any other `SetRecipe` fixes it
             && Ingredient.count != 0);
         ViewComponent.ToolTip = IDO?.Title;
-        RefreshBindings(true);
+        RefreshBindings();
         IsDirty = false;
     }
 
