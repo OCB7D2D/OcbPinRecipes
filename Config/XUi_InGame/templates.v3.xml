@@ -1,6 +1,6 @@
 <configs>
 	<!-- Pinnable Recipes -->
-	<append xpath="/controls">
+	<append xpath="/templates">
 		<pinned_recipe_row slot="9999">
 			<rect depth="1" width="176" height="67" slot="${slot}" controller="XUiC_PinnedRecipe, PinRecipes" on_scroll="true">
 				<sprite pos="0,0" width="176" height="67" color="[black]" globalopacitymod="0.9" type="sliced" name="border"/>
@@ -205,7 +205,7 @@
 	</append>
 
 	<modif condition="Afterlife">
-		<setattribute xpath="/controls/pinned_recipe_row//rect/sprite[@name='bg']"
+		<setattribute xpath="/templates/pinned_recipe_row//rect/sprite[@name='bg']"
 			name="color">62,32,32,255</setattribute>
 	</modif>
 </configs>
