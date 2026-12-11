@@ -250,7 +250,7 @@ public class PinRecipes : IModApi
     [HarmonyPatch("GetBindingValueInternal")]
     public class XUiC_LootWindow_GetBindingValue
     {
-        static bool Prefix(
+        public static bool Prefix(
             ref string _value,
             string _bindingName,
             ref bool __result)
@@ -262,6 +262,16 @@ public class PinRecipes : IModApi
                 return false;
             }
             return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(XUiC_BagContainer))]
+    [HarmonyPatch("GetBindingValueInternal")]
+    public class XUiC_BagContainer_GetBindingValue
+    {
+        static bool Prefix(ref string _value, string _bindingName, ref bool __result)
+        {
+            return XUiC_LootWindow_GetBindingValue.Prefix(ref _value, _bindingName, ref __result);
         }
     }
 
@@ -396,5 +406,24 @@ public class PinRecipes : IModApi
         }
     }
 
+    [HarmonyPatch(typeof(XUiC_BagStorageWindowGroup))]
+    [HarmonyPatch("OnOpen")]
+    public class XUiC_BagStorageWindowGroup_OnOpen
+    {
+        static void Postfix()
+        {
+            PinRecipesManager.OptInstance?.SetWidgetsDirty();
+        }
+    }
+
+    [HarmonyPatch(typeof(XUiC_BagStorageWindowGroup))]
+    [HarmonyPatch("OnClose")]
+    public class XUiC_BagStorageWindowGroup_OnClose
+    {
+        static void Postfix()
+        {
+            PinRecipesManager.OptInstance?.SetWidgetsDirty();
+        }
+    }
 
 }

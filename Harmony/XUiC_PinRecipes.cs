@@ -138,7 +138,7 @@ public class XUiC_PinRecipes : XUiController
             case "hasContainer":
                 value = (PinRecipesManager.IsMenuOpen()
                     && PinRecipesManager.HasRecipes
-                    && xui?.LootContainer != null).ToString();
+                    && PinRecipesManager.Instance.HasGrabContainer).ToString();
                 return true;
             case "isMenuOpen":
             case "hasCraftArea": // deprecated

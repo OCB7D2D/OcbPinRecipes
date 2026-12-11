@@ -42,9 +42,10 @@ Loot containers (e.g. your own storage chests) and vehicle
 containers get an additional button next to the "sort container"
 button. When you press this "grab ingredient" button, it will try
 to load as many items from the container as the pinned recipes
-require. For even more convenience, this action is also available
-by pressing `G` while the container is open. This key-binding
-can be adjusted (or removed) in the XML config if required.
+require. Locked slots and items with installed mods are skipped.
+For even more convenience, this action is also available by pressing
+`G` while the container is open. This key-binding can be adjusted
+(or removed) in the XML config if required.
 
 ![In-Game Grab Ingredients](Screens/in-game-grab-ingredients.png)
 
@@ -74,6 +75,7 @@ Only clone or download the repo if you know what you do!
 - Fix ingredient counts and crafting for recipes pinned at a workstation
 - Keep the chosen quality per pinned recipe without changing the game recipe
 - Ignore damaged pinned recipe save data instead of loading invalid entries
+- Grab ingredients from vehicles again, skipping locked slots and modded items
 
 ### Version 1.0.1
 

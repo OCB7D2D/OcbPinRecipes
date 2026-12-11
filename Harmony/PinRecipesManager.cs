@@ -193,13 +193,15 @@ public class PinRecipesManager
             ui.SetAllChildrenDirty();
     }
 
-    // Refresh the shared loot window on "Unpin"
-    // Currently only refreshes "grab" icon
+    // Refresh container grab buttons when pins change
     public void RefreshContainers()
     {
         var loot = XUI?.FindWindowGroupByName(XUiC_LootWindowGroup.ID);
         if (loot != null && loot.IsOpen)
             loot.RefreshBindingsSelfAndChildren();
+        var bag = XUI?.FindWindowGroupByName(XUiC_BagStorageWindowGroup.ID);
+        if (bag != null && bag.IsOpen)
+            bag.RefreshBindingsSelfAndChildren();
     }
 
     // We only really support one window currently
@@ -245,6 +247,7 @@ public class PinRecipesManager
         Recipes.Add(new PinnedRecipeSDO(recipe, amount, CraftArea));
         HandleSlotUpdate(Recipes.Count - 1);
         SetWidgetsDirty();
+        RefreshContainers();
     }
 
     // Remove a pin from the queue (for whatever reason)
@@ -404,143 +407,84 @@ public class PinRecipesManager
         }
     }
 
-    // We can't use Equals since `Seed` is different!?
-    private bool IsValidItemValue(ItemValue a, ItemValue b)
-    {
-        if (a == null)
-        {
-            return b == null;
-        }
-        else if (b == null)
-        {
-            return false;
-        }
-        else if (a.HasQuality)
-        {
-            return b.HasQuality
-                && a.type == b.type
-                && a.Quality == b.Quality;
-        }
-        else
-        {
-            return a.type == b.type;
-        }
-    }
-
-    private bool IsValidItemValue(ItemStack a, ItemStack b)
-    {
-        return IsValidItemValue(a?.itemValue, b?.itemValue);
-    }
-
-    private int GetAvailableItems(ItemStack wanted, ItemStack[] bag)
-    {
-        int available = 0;
-        foreach (ItemStack item in bag)
-        {
-            if (item == null || item.IsEmpty()) continue;
-            if (!IsValidItemValue(item, wanted)) continue;
-            available += item.count;
-            if (available >= wanted.count) break;
-        }
-        return Utils.FastMin(available, wanted.count);
-    }
-
-    // Remove items from container (decreasing count in `taken`)
-    private bool RemoveFromContainer(ItemStack[] container, ItemStack taken)
-    {
-        bool changed = false;
-        for (int i = 0; i < container.Length; i += 1)
-        {
-            // Check if container has the specific item in this slot
-            if (container[i] == null || container[i].IsEmpty()) continue;
-            if (!IsValidItemValue(container[i], taken)) continue;
-            // Check if we have less than we want
-            // Full stack will be taken, left empty
-            if (container[i].count <= taken.count)
-            {
-                taken.count -= container[i].count;
-                container[i].Clear();
-                changed = true;
-            }
-            // Otherwise stack has all we need
-            else if (container[i].count > 0)
-            {
-                container[i].count -= taken.count;
-                taken.count = 0;
-                changed = true;
-                break;
-            }
-        }
-        return changed;
-    }
-
-
-    private Dictionary<int, int> ingredients = new Dictionary<int, int>();
+    private readonly Dictionary<int, int> ingredients = new Dictionary<int, int>();
 
     public bool GrabRequiredItems(XUiM_PlayerInventory inventory,
-        ref ItemStack[] items, List<PinnedRecipeSDO> recipes)
+        ItemStackGrid grid, ItemStack[] items, List<PinnedRecipeSDO> recipes)
     {
         bool changed = false;
-        // Re-use container
         ingredients.Clear();
-        // Cant do one by one, as it will not sum up the
-        // wanted ingredients (would only add the maximum)
         foreach (PinnedRecipeSDO recipe in recipes)
         {
             foreach (PinnedIngredientSDO ingredient in recipe.Ingredients)
             {
                 int type = ingredient.ItemValue.type;
-                var wanted = ingredient.Needed - ingredient.Available;
-                if (wanted <= 0) continue; // Already enough?
+                int wanted = ingredient.Needed - ingredient.Available;
+                if (wanted <= 0) continue;
                 if (ingredients.ContainsKey(type))
                     ingredients[type] += wanted;
                 else ingredients.Add(type, wanted);
             }
         }
-        // Try to grab items for all ingredients
         foreach (var ingredient in ingredients)
         {
-            var iv = new ItemValue(ingredient.Key);
-            var stack = new ItemStack(iv, ingredient.Value);
-            int take = stack.count = GetAvailableItems(stack, items);
-            // Abort if nothing to be taken
-            if (stack.count == 0) continue;
-            // Ignore return value, since it will only
-            // return true if all items have been added
-            // It will still take items partially though
-            inventory.AddItem(stack);
-            // Check if any items are taken at all
-            if (stack.count == take) continue;
-            // Calculate items to remove from container
-            stack.count = take - stack.count;
-            changed |= RemoveFromContainer(items, stack);
+            int remaining = ingredient.Value;
+            for (int index = 0; index < items.Length && remaining > 0; index++)
+            {
+                ItemStack source = items[index];
+                if (grid.IsSlotLocked(index) || source == null || source.IsEmpty()) continue;
+                ItemValue value = source.itemValue;
+                if (value.type != ingredient.Key || (value.HasModSlots && value.HasMods())) continue;
+                ItemStack stack = source.Clone();
+                int count = stack.count = Utils.FastMin(remaining, source.count);
+                inventory.AddItem(stack);
+                int moved = count - stack.count;
+                if (moved <= 0) continue;
+                source.count -= moved;
+                if (source.count == 0) source.Clear();
+                remaining -= moved;
+                changed = true;
+            }
         }
-        // Re-use container
         ingredients.Clear();
         return changed;
     }
 
-    private void GrabIngredients(TEFeatureStorage container)
+    private Bag OpenBag
     {
-        if (XUI == null) return;
-        if (container == null) return;
-        var inventory = XUI.PlayerInventory;
-        if (inventory == null) return;
-        ItemStack[] slots = new ItemStack[container.ItemGrid.Length];
-        for (int index = 0; index < slots.Length; index++)
-            slots[index] = container.ItemGrid[index].Clone();
-        if (GrabRequiredItems(inventory, ref slots, Recipes))
+        get
         {
-            for (int index = 0; index < slots.Length; index++)
-                container.UpdateSlot(index, slots[index]);
-            container.SetModified();
+            if (XUI == null || string.IsNullOrEmpty(XUiC_BagStorageWindowGroup.ID)) return null;
+            var group = XUI.FindWindowGroupByName(XUiC_BagStorageWindowGroup.ID)
+                as XUiC_BagStorageWindowGroup;
+            return group != null && XUI.playerUI.windowManager.IsWindowOpen(group.WindowGroup)
+                ? group.Bag : null;
         }
     }
 
+    public bool HasGrabContainer => OpenBag != null || XUI?.LootContainer != null;
+
     public void GrabIngredients()
     {
-        if (XUI?.LootContainer != null)
-            GrabIngredients(XUI.LootContainer);
+        var inventory = XUI?.PlayerInventory;
+        if (inventory == null) return;
+        Bag bag = OpenBag;
+        if (bag != null)
+        {
+            ItemStack[] slots = bag.ItemGrid.CloneItems();
+            if (GrabRequiredItems(inventory, bag.ItemGrid, slots, Recipes))
+                bag.SetSlots(slots, false);
+        }
+        else if (XUI.LootContainer is TEFeatureStorage container)
+        {
+            ItemStack[] slots = container.ItemGrid.CloneItems();
+            if (GrabRequiredItems(inventory, container.ItemGrid, slots, Recipes))
+            {
+                for (int index = 0; index < slots.Length; index++)
+                    container.UpdateSlot(index, slots[index]);
+                container.SetModified();
+            }
+        }
     }
 
 }
