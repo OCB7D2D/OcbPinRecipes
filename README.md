@@ -67,9 +67,13 @@ Only clone or download the repo if you know what you do!
 
 - Update for 7 Days to Die V3.4, which changes the game code this mod relies on
 - Save pinned recipes by name, so they are not lost when recipe data changes
+- Remember which of several recipes for the same item was pinned
+- Recipes pinned with older versions of the mod need to be pinned again
 - Fix pinned recipe buttons getting out of sync when windows open and close
 - Keep pinned recipes separate for each player instead of sharing one list
 - Fix ingredient counts and crafting for recipes pinned at a workstation
+- Keep the chosen quality per pinned recipe without changing the game recipe
+- Ignore damaged pinned recipe save data instead of loading invalid entries
 
 ### Version 1.0.1
 

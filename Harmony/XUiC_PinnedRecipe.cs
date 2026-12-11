@@ -185,7 +185,6 @@ public class XUiC_PinnedRecipe : XUiController
         idx += (int)(delta * 10f);
         if (idx < 0) idx = recipes.Count - 1;
         if (idx >= recipes.Count) idx = 0;
-        recipes[idx].craftingTier = RDO.CraftingTier;
         RDO.UpdateRecipe(recipes[idx]);
         SetRecipe(RDO); // Update Myself
     }
@@ -203,8 +202,7 @@ public class XUiC_PinnedRecipe : XUiController
         var tier = RDO.CraftingTier + (int)(delta * 10);
         if (tier < 1) tier = maxq;
         else if (tier > maxq) tier = 1;
-        RDO.Recipe.craftingTier =
-            RDO.CraftingTier = tier;
+        RDO.CraftingTier = tier;
         RDO.UpdateRecipe(RDO.Recipe, true);
         SetRecipe(RDO); // Update Myself
     }

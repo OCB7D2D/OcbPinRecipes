@@ -29,7 +29,7 @@ public class PinnedRecipeSDO
     // Call this to get an index safely (will check bounds)
     public PinnedIngredientSDO GetIngredient(int index)
     {
-        if (index >= Ingredients.Count) return null;
+        if (index < 0 || index >= Ingredients.Count) return null;
         else return Ingredients[index];
     }
 
@@ -117,8 +117,7 @@ public class PinnedRecipeSDO
         XUiC_CraftingWindowGroup area, int tier = -1)
     {
         Count = count;
-        if (tier > 0) CraftingTier =
-            recipe.craftingTier = tier;
+        if (tier > 0) CraftingTier = tier;
         UpdateRecipe(recipe);
         // Update `CorrectArea`
         UpdateCraftArea(area);
@@ -189,7 +188,10 @@ public class PinnedRecipeSDO
             _entity: player,
             _recipe: Recipe,
             tags: Recipe.tags);
-        return Recipe.craftingTier <= craftingTier;
+        int requiredTier = CraftingTier > 0
+            ? CraftingTier
+            : Recipe.craftingTier;
+        return requiredTier <= craftingTier;
     }
 
     private bool HasEnoughCraftingMaterials()
@@ -204,11 +206,12 @@ public class PinnedRecipeSDO
     {
         if (Recipe == recipe)
             if (!force) return;
+        bool replacingRecipe = Recipe != null;
         Recipe = recipe;
         Ingredients.Clear();
         if (Recipe != null)
         {
-            if (Recipe.craftingTier > 0)
+            if (!replacingRecipe && CraftingTier <= 0 && Recipe.craftingTier > 0)
                 CraftingTier = Recipe.craftingTier;
             Title = Localization.Get(Recipe.GetName());
             ItemValue itemValue = new ItemValue(Recipe.itemValueType);

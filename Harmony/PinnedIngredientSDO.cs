@@ -50,8 +50,8 @@ public class PinnedIngredientSDO
                  _originalValue: Ingredient.count,
                  _entity: player, _recipe: RDO.Recipe,
                  tags: FastTags<TagGroup.Global>.Parse(Ingredient.
-                    itemValue.ItemClass.GetItemName()),
-                craftingTier: RDO.Recipe.craftingTier);
+                     itemValue.ItemClass.GetItemName()),
+                 craftingTier: RDO.CraftingTier);
         }
         else
         {

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Text;
 
 public class PinRecipesManager
 {
@@ -16,10 +17,12 @@ public class PinRecipesManager
         public readonly string RecipeName;
         public readonly int Count;
         public readonly int CraftingTier;
+        public readonly string Signature;
 
-        public SavedPinnedRecipe(string recipeName, int count, int craftingTier)
+        public SavedPinnedRecipe(string recipeName, int count, int craftingTier, string signature)
         {
             RecipeName = recipeName;
+            Signature = signature;
             Count = count;
             CraftingTier = craftingTier;
         }
@@ -34,7 +37,7 @@ public class PinRecipesManager
 
     private const int PlayerDataMarker = 0x4F435052;
 
-    public static byte FileVersion = 4;
+    public static byte FileVersion = 5;
 
     public XUiC_CraftingWindowGroup CraftArea = null;
 
@@ -91,17 +94,29 @@ public class PinRecipesManager
         instance.windowsWithActionSet.Clear();
         instance._savedRecipesByPlayer.Clear();
         instance.CraftArea = null;
+        instance = null;
     }
 
     public void AttachPlayerAndInventory(XUi xui)
     {
+        if (XUI != null && XUI != xui)
+            DetachPlayerAndInventory();
         int previousEntityId = Player?.entityId ?? -1;
         XUI = xui; Player = xui?.playerUI?.entityPlayer;
         if (Player != null && Player.entityId != previousEntityId)
             LoadRecipesForPlayer(Player.entityId);
-        if (xui?.PlayerInventory != null) xui.PlayerInventory.OnBackpackItemsChanged += OnInventoryChanged;
-        if (xui?.PlayerInventory != null) xui.PlayerInventory.OnToolbeltItemsChanged += OnInventoryChanged;
-        if (QuestEventManager.Current != null) QuestEventManager.Current.SkillPointSpent += OnSkillPointSpent;
+        if (xui?.PlayerInventory != null)
+        {
+            xui.PlayerInventory.OnBackpackItemsChanged -= OnInventoryChanged;
+            xui.PlayerInventory.OnBackpackItemsChanged += OnInventoryChanged;
+            xui.PlayerInventory.OnToolbeltItemsChanged -= OnInventoryChanged;
+            xui.PlayerInventory.OnToolbeltItemsChanged += OnInventoryChanged;
+        }
+        if (QuestEventManager.Current != null)
+        {
+            QuestEventManager.Current.SkillPointSpent -= OnSkillPointSpent;
+            QuestEventManager.Current.SkillPointSpent += OnSkillPointSpent;
+        }
         OnInventoryChanged(); OnSkillsChanged(); // Update the stats when attached
     }
 
@@ -279,15 +294,32 @@ public class PinRecipesManager
         if (hasData)
         {
             int count = br.ReadInt32();
+            if (count < 0 || count > 1000)
+            {
+                Log.Warning("OcbPinRecipes: Ignoring invalid pinned-recipe count: " + count);
+                count = 0;
+            }
             for (int index = 0; index < count; ++index)
             {
-                int amount = br.ReadInt32();
+                if (br.BaseStream.Length - br.BaseStream.Position < sizeof(int) * 2)
+                {
+                    Log.Warning("OcbPinRecipes: Truncated pinned-recipe data");
+                    break;
+                }
+                int amount = Utils.FastMax(1, Utils.FastMin(br.ReadInt32(), 9999));
                 int tier = br.ReadInt32();
-                string recipeName = fileVersion >= 3
-                    ? br.ReadString()
-                    : GetLegacyRecipeName(br.ReadInt32());
-                if (recipeName != null)
-                    savedRecipes.Add(new SavedPinnedRecipe(recipeName, amount, tier));
+                if (tier < -1)
+                    tier = -1;
+                if (fileVersion < 3)
+                {
+                    // Old saves only hold a hash that does not survive a restart
+                    br.ReadInt32();
+                    Log.Warning("OcbPinRecipes: Cannot restore recipe pinned with an old version");
+                    continue;
+                }
+                string recipeName = br.ReadString();
+                string signature = fileVersion >= 5 ? br.ReadString() : string.Empty;
+                savedRecipes.Add(new SavedPinnedRecipe(recipeName, amount, tier, signature));
             }
         }
         else if (streamMode == StreamModeRead.Persistency)
@@ -300,19 +332,32 @@ public class PinRecipesManager
             LoadRecipesForPlayer(entityId);
     }
 
-    private static string GetLegacyRecipeName(int hash)
+    // Identifies one of several recipes that produce the same item
+    private static string GetRecipeSignature(Recipe recipe)
     {
-        foreach (Recipe recipe in CraftingManager.GetRecipes())
-            if (recipe.GetHashCode() == hash)
-                return recipe.GetName();
-        return null;
+        var signature = new StringBuilder();
+        signature.Append(recipe.craftingArea).Append('|').Append(recipe.count);
+        foreach (ItemStack ingredient in recipe.ingredients)
+            signature.Append('|').Append(ingredient.itemValue.ItemClass.GetItemName())
+                .Append(':').Append(ingredient.count);
+        return signature.ToString();
+    }
+
+    // Falls back to the first recipe for the item if the data has changed
+    private static Recipe FindRecipe(string recipeName, string signature)
+    {
+        List<Recipe> recipes = CraftingManager.GetRecipes(recipeName);
+        return recipes.Find(recipe => GetRecipeSignature(recipe) == signature)
+            ?? recipes.Find(recipe => recipe.ingredients.Count > 0 && !recipe.materialBasedRecipe)
+            ?? CraftingManager.GetRecipe(recipeName);
     }
 
     private void StoreRecipesForPlayer(int entityId)
     {
         List<SavedPinnedRecipe> savedRecipes = new List<SavedPinnedRecipe>();
         foreach (PinnedRecipeSDO recipe in Recipes)
-            savedRecipes.Add(new SavedPinnedRecipe(recipe.Recipe.GetName(), recipe.Count, recipe.CraftingTier));
+            savedRecipes.Add(new SavedPinnedRecipe(recipe.Recipe.GetName(),
+                recipe.Count, recipe.CraftingTier, GetRecipeSignature(recipe.Recipe)));
         _savedRecipesByPlayer[entityId] = savedRecipes;
     }
 
@@ -323,7 +368,7 @@ public class PinRecipesManager
         {
             foreach (SavedPinnedRecipe savedRecipe in savedRecipes)
             {
-                Recipe recipe = CraftingManager.GetRecipe(savedRecipe.RecipeName);
+                Recipe recipe = FindRecipe(savedRecipe.RecipeName, savedRecipe.Signature);
                 if (recipe != null)
                     Recipes.Add(new PinnedRecipeSDO(recipe, savedRecipe.Count, CraftArea, savedRecipe.CraftingTier));
             }
@@ -355,6 +400,7 @@ public class PinRecipesManager
             bw.Write(recipe.Count);
             bw.Write(recipe.CraftingTier);
             bw.Write(recipe.RecipeName);
+            bw.Write(recipe.Signature);
         }
     }
 

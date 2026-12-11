@@ -63,9 +63,6 @@ public class XUiC_PinnedRecipeIngredient : XUiController
                 Localization.Get("ttManyRecipesForItem"));
         }
 
-        // Always select lowest tier
-        recipes[0].craftingTier = 1;
-
         // Divide by batch count, and round up
         // We've checked that amount can't be zero
         amount = (amount - 1) / recipes[0].count + 1;
