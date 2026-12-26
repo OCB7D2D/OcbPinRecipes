@@ -82,6 +82,7 @@ public class XUiC_PinnedRecipe : XUiController
         if (GetChildById("Increment") is XUiController increment) increment.OnPress += OnIncrement;
         if (GetChildById("Craft") is XUiController craft) craft.OnPress += OnCraft;
         OnScroll += HandleScroll;
+        ForwardScroll(this);
         IsDirty = true;
     }
 
@@ -94,6 +95,18 @@ public class XUiC_PinnedRecipe : XUiController
         if (GetChildById("Increment") is XUiController increment) increment.OnPress -= OnIncrement;
         if (GetChildById("Craft") is XUiController craft) craft.OnPress -= OnCraft;
         OnScroll -= HandleScroll;
+    }
+
+    // Elements with their own events (tooltips, clicks) catch the scroll
+    // wheel without passing it on, so hand it over to the pin ourselves
+    private void ForwardScroll(XUiController parent)
+    {
+        foreach (XUiController child in parent.Children)
+        {
+            if (child.ViewComponent?.EventOnScroll == true)
+                child.OnScroll += HandleScroll;
+            ForwardScroll(child);
+        }
     }
 
     public override void Update(float _dt)

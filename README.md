@@ -92,6 +92,7 @@ Only clone or download the repo if you know what you do!
 - Show the craft button for backpack recipes at the workbench again
 - Respect game settings that hide or forbid recipes, such as a disabled smelter
 - Grab and craft with the lowest quality and most worn items first
+- Allow scrolling on the ingredient icons and buttons of a pin
 
 ### Version 1.0.1
 
