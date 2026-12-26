@@ -198,6 +198,7 @@ public class PinnedRecipeSDO
     private bool CanCraftQuality()
     {
         if (Recipe == null) return false;
+        if (!Recipe.GetOutputItemClass().HasQuality) return true;
         var player = PinRecipesManager.Instance.Player;
         // Also covers disabled crafting progression
         int craftingTier = Recipe.GetCraftingTier(player);
@@ -224,7 +225,11 @@ public class PinnedRecipeSDO
         Ingredients.Clear();
         if (Recipe != null)
         {
-            if (!replacingRecipe && CraftingTier <= 0 && Recipe.craftingTier > 0)
+            // The game leaves a tier on every recipe it lists, but it only
+            // means something for quality items
+            if (!Recipe.GetOutputItemClass().HasQuality)
+                CraftingTier = -1;
+            else if (!replacingRecipe && CraftingTier <= 0 && Recipe.craftingTier > 0)
                 CraftingTier = Recipe.craftingTier;
             Title = Localization.Get(Recipe.GetName());
             ItemValue itemValue = new ItemValue(Recipe.itemValueType);
