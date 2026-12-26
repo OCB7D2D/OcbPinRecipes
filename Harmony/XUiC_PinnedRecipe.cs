@@ -255,8 +255,95 @@ public class XUiC_PinnedRecipe : XUiController
         if (!RDO.CraftingRequirementsValid(craftArea)) return;
         // ItemClass klass = ItemClass.GetForId(recipe.itemValueType);
 
-        // Create adjusted recipe
-        Recipe _recipe = new Recipe()
+        EntityPlayerLocal player = xui.playerUI.entityPlayer;
+        bool freeCrafting = XUiM_Recipes.GetCraftingInputModifier(Recipe) == 0f;
+        // Keep one entry per item, as inventory checks look at each on its own
+        List<ItemStack> needed = new List<ItemStack>();
+        bool hasQualityIngredient = false;
+        // Process all ingredients and adjust counts
+        foreach (var ingredient in RDO.Ingredients)
+        {
+            ingredient.RecalcNeeded(player);
+            var itemValue = ingredient.Ingredient.itemValue;
+            int count = ingredient.Need;
+            if (itemValue.HasQuality)
+            {
+                // This branch is called for e.g. car batteries
+                hasQualityIngredient = true;
+                if (count == 0 && !freeCrafting) count = 1;
+            }
+            if (count <= 0) continue;
+            ItemStack entry = needed.Find(x => x.itemValue.type == itemValue.type);
+            if (entry != null) entry.count += count;
+            else needed.Add(new ItemStack(itemValue.Clone(), count));
+        }
+        int amount = Amount;
+        XUiC_WorkstationInputGrid inputGrid =
+            PinRecipesManager.GetCraftingInput(craftArea);
+        bool useWorkstationInput = !hasQualityIngredient
+            && inputGrid != null
+            && inputGrid.HasItems(needed, amount);
+        if (!useWorkstationInput && !xui.PlayerInventory.HasItems(needed, amount)) return;
+        // Cancelling refunds the queued ingredients once per remaining craft,
+        // so quality items are queued one by one with the items actually used
+        int batchSize = hasQualityIngredient ? 1 : amount;
+        int queued = 0;
+        while (queued < amount)
+        {
+            Recipe batch = CreateQueueRecipe();
+            batch.AddIngredients(needed);
+            // Enqueue items to crafted after requirements are checked
+            if (!craftArea.AddItemToQueue(batch, batchSize)) break;
+            // Consume from the source that satisfied the full ingredient list
+            if (useWorkstationInput)
+            {
+                inputGrid.RemoveItems(needed, batchSize);
+            }
+            else
+            {
+                List<ItemStack> removed = new List<ItemStack>();
+                xui.PlayerInventory.RemoveItems(needed, batchSize, removed);
+                if (hasQualityIngredient)
+                {
+                    batch.ingredients.Clear();
+                    batch.AddIngredients(removed);
+                }
+            }
+            queued += batchSize;
+        }
+        if (queued < amount)
+        {
+            GameManager.ShowTooltip(player, Localization.Get("xuiCraftQueueFull"));
+            if (queued == 0) return;
+        }
+        if (craftArea is XUiC_WorkstationWindowGroup workstation)
+        {
+            if (workstation.fuelWindow is XUiC_WorkstationFuelGrid grid)
+            {
+                if (RDO.CraftingRequirementsValid(workstation))
+                {
+                    grid.TurnOn();
+                }
+            }
+            // Vanilla now gets this info directly?
+            // FieldHasQueueChanged.SetValue(workstation, true);
+        }
+        // Unpin the recipe once it fulfilled its purpose
+        if (queued >= amount)
+        {
+            PinRecipesManager.Instance.UnpinRecipe(RDO);
+        }
+        else
+        {
+            RDO.SetCount(amount - queued);
+            SetAllChildrenDirty();
+        }
+    }
+
+    // Copy of the pinned recipe with all effects applied, for the queue
+    private Recipe CreateQueueRecipe()
+    {
+        return new Recipe()
         {
             itemValueType = Recipe.itemValueType,
             // Apply craft output count effect (what to actually produce)
@@ -269,72 +356,6 @@ public class XUiC_PinnedRecipe : XUiController
             tags = Recipe.tags,
             UseIngredientModifier = false
         };
-
-        EntityPlayerLocal player = xui.playerUI.entityPlayer;
-        List<ItemStack> allItemStacks = xui.PlayerInventory.GetAllItemStacks();
-        bool hasQualityIngredient = false;
-        // Process all ingredients and adjust counts
-        foreach (var ingredient in RDO.Ingredients)
-        {
-            ingredient.RecalcNeeded(player);
-            var itemValue = ingredient.Ingredient.itemValue;
-            if (itemValue.HasQuality)
-            {
-                hasQualityIngredient = true;
-                // This branch is called for e.g. car batteries
-                // Otherwise we don't give correct items back on cancel
-                List<ItemValue> available = new List<ItemValue>();
-                foreach (var itemStack in allItemStacks)
-                {
-                    if (itemStack.itemValue.type == itemValue.type)
-                        available.Add(itemStack.itemValue.Clone());
-                }
-                available.Sort((a, b) => a.Quality - b.Quality);
-                int len = ingredient.Need == 0 ? 1 : ingredient.Need;
-                foreach (var item in available)
-                {
-                    if (item.type != itemValue.type) continue;
-                    _recipe.AddIngredient(item, 1);
-                    if (--len == 0) break;
-                }
-                if (len != 0) return;
-            }
-            else
-            {
-                _recipe.AddIngredient(
-                    itemValue, ingredient.Need);
-            }
-        }
-        XUiC_WorkstationInputGrid inputGrid =
-            PinRecipesManager.GetCraftingInput(craftArea);
-        bool useWorkstationInput = !hasQualityIngredient
-            && inputGrid != null
-            && inputGrid.HasItems(_recipe.ingredients, Amount);
-        bool usePlayerInventory = xui.PlayerInventory.HasItems(_recipe.ingredients, Amount);
-        if (!useWorkstationInput && !usePlayerInventory) return;
-        // Enqueue items to crafted after requirements are checked
-        if (craftArea.AddItemToQueue(_recipe, Amount))
-        {
-            if (craftArea is XUiC_WorkstationWindowGroup workstation)
-            {
-                if (workstation.fuelWindow is XUiC_WorkstationFuelGrid grid)
-                {
-                    if (RDO.CraftingRequirementsValid(workstation))
-                    {
-                        grid.TurnOn();
-                    }
-                }
-                // Vanilla now gets this info directly?
-                // FieldHasQueueChanged.SetValue(workstation, true);
-            }
-            // Consume from the source that satisfied the full ingredient list
-            if (useWorkstationInput)
-                inputGrid.RemoveItems(_recipe.ingredients, Amount);
-            else
-                xui.PlayerInventory.RemoveItems(_recipe.ingredients, Amount);
-            // Unpin the recipe, it fulfilled its purpose
-            PinRecipesManager.Instance.UnpinRecipe(RDO);
-        }
     }
 
 }

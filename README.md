@@ -77,6 +77,7 @@ Only clone or download the repo if you know what you do!
 - Ignore damaged pinned recipe save data instead of loading invalid entries
 - Grab ingredients from vehicles again, skipping locked slots and modded items
 - Apply the crafting input setting to pinned ingredient counts
+- Fix crafting from pins with several quality items, and their refund on cancel
 
 ### Version 1.0.1
 
