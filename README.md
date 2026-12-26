@@ -89,6 +89,7 @@ Only clone or download the repo if you know what you do!
 - Do not offer crafting while a required quality item is missing
 - Update pinned counts for gear and buffs when a crafting window opens
 - Show the grab controller hint in vehicle storage too
+- Show the craft button for backpack recipes at the workbench again
 
 ### Version 1.0.1
 

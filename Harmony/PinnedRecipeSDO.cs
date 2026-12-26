@@ -144,11 +144,11 @@ public class PinnedRecipeSDO
         if (win == null || win.Workstation == null) return false;
         // Copied from XUiC_ItemActionList::SetCraftingActionList
         Block block = Block.GetBlockByName(win.Workstation);
-        if (block != null && block.Properties.Values
-            .ContainsKey("Workstation.CraftingAreaRecipes"))
+        if (block != null && block.Properties
+            .Contains("Workstation", "CraftingAreaRecipes"))
         {
-            string str = block.Properties.Values[
-                "Workstation.CraftingAreaRecipes"];
+            string str = block.Properties
+                .GetString("Workstation", "CraftingAreaRecipes");
             string[] areas = str.Split(new[] { ',', ' ' },
                     StringSplitOptions.RemoveEmptyEntries);
             foreach (var area in areas)
