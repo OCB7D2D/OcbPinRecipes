@@ -85,6 +85,7 @@ Only clone or download the repo if you know what you do!
 - Respect perks and the crafting output setting in pin titles and double-click
 - Fix quality items being pinned and crafted without a valid quality
 - Respect the crafting progression and max tier settings for pinned recipes
+- Show ingredients on pins that only higher qualities need
 
 ### Version 1.0.1
 
