@@ -82,6 +82,8 @@ public class PinnedRecipeSDO
         var player = PinRecipesManager.Instance.Player;
         // Bail out early if no user is attached yet
         if (player == null) return;
+        // Set before counting, as ingredients may depend on the tier
+        AssignMissingTier(player);
         // Also cache a few things from ingredients
         for (int i = 0; i < Ingredients.Count; i++)
             Ingredients[i].RecalcNeeded(player);
@@ -89,6 +91,15 @@ public class PinnedRecipeSDO
         IsLocked = !CanCraftQuality() ||
             !Recipe.IsUnlocked(player);
         OnInventoryChanged();
+    }
+
+    // Quality items need a tier, default to the best one we can craft
+    private void AssignMissingTier(EntityPlayerLocal player)
+    {
+        if (CraftingTier > 0 || Recipe == null) return;
+        if (!Recipe.GetOutputItemClass().HasQuality) return;
+        CraftingTier = Math.Max(1, Math.Min(
+            Recipe.GetCraftingTier(player), MaxQuality()));
     }
 
     // Call this when inventory changed
