@@ -142,11 +142,9 @@ public class PinRecipesManager
         // Set first, as counting reads the workstation input from it
         CraftArea = area;
         foreach (var recipe in Recipes)
-        {
             recipe.UpdateCraftArea(area);
-            recipe.OnInventoryChanged();
-        }
-        SetWidgetsDirty();
+        // Also picks up perk changes from gear or buffs
+        OnSkillsChanged();
     }
 
     // Recount when the contents of the open workstation change

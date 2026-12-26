@@ -87,6 +87,7 @@ Only clone or download the repo if you know what you do!
 - Respect the crafting progression and max tier settings for pinned recipes
 - Show ingredients on pins that only higher qualities need
 - Do not offer crafting while a required quality item is missing
+- Update pinned counts for gear and buffs when a crafting window opens
 
 ### Version 1.0.1
 
