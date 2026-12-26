@@ -407,7 +407,7 @@ public class PinRecipesManager
         }
     }
 
-    private readonly Dictionary<int, int> ingredients = new Dictionary<int, int>();
+    private readonly Dictionary<int, ItemStack> ingredients = new Dictionary<int, ItemStack>();
 
     public bool GrabRequiredItems(XUiM_PlayerInventory inventory,
         ItemStackGrid grid, ItemStack[] items, List<PinnedRecipeSDO> recipes)
@@ -418,17 +418,19 @@ public class PinRecipesManager
         {
             foreach (PinnedIngredientSDO ingredient in recipe.Ingredients)
             {
+                int needed = ingredient.Needed;
+                if (needed <= 0) continue;
                 int type = ingredient.ItemValue.type;
-                int wanted = ingredient.Needed - ingredient.Available;
-                if (wanted <= 0) continue;
-                if (ingredients.ContainsKey(type))
-                    ingredients[type] += wanted;
-                else ingredients.Add(type, wanted);
+                if (ingredients.TryGetValue(type, out ItemStack total))
+                    total.count += needed;
+                else ingredients.Add(type, new ItemStack(ingredient.ItemValue, needed));
             }
         }
         foreach (var ingredient in ingredients)
         {
-            int remaining = ingredient.Value;
+            // Subtract what we carry only once, after summing up all pins
+            int remaining = ingredient.Value.count
+                - inventory.GetItemCount(ingredient.Value.itemValue);
             for (int index = 0; index < items.Length && remaining > 0; index++)
             {
                 ItemStack source = items[index];

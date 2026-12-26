@@ -78,6 +78,7 @@ Only clone or download the repo if you know what you do!
 - Grab ingredients from vehicles again, skipping locked slots and modded items
 - Apply the crafting input setting to pinned ingredient counts
 - Fix crafting from pins with several quality items, and their refund on cancel
+- Grab enough ingredients when several pins need the same item
 
 ### Version 1.0.1
 
