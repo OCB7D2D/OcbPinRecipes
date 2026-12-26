@@ -347,7 +347,7 @@ public class PinRecipes : IModApi
             }
             // Detected no dependencies?
             if (depPos == -1) return;
-            if (depPos < myPos) return;
+            if (depPos <= myPos) return;
             // Move our mod after deps
             var item = result[myPos];
             result.RemoveAt(myPos);
@@ -382,7 +382,7 @@ public class PinRecipes : IModApi
             }
             // Detected no dependencies?
             if (depPos == -1) return;
-            if (depPos < myPos) return;
+            if (depPos <= myPos) return;
             // Move our mod after deps
             var item = result[myPos];
             result.RemoveAt(myPos);

@@ -95,6 +95,7 @@ Only clone or download the repo if you know what you do!
 - Allow scrolling on the ingredient icons and buttons of a pin
 - Do not show pins for items without quality as locked after a setting change
 - Do not read the pins from network threads while player data is sent
+- Keep the load order stable, so layout addons are applied on top
 
 ### Version 1.0.1
 
