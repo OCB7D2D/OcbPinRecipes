@@ -1,4 +1,4 @@
-# OCB Advanced Pin Recipes Mod - 7 Days to Die (V2.3) Addon
+# OCB Advanced Pin Recipes Mod - 7 Days to Die (V3.4) Addon
 
 A small harmony mod enabling to pin recipes on the UI.
 
@@ -7,6 +7,9 @@ EAC (Easy Anti-Cheat) to be turned off! There is no server-side
 only version of this mod as it contains custom code. The mod
 must also be installed on dedicated servers if you want to
 use it in that setup, to persist pinned recipes for users.
+
+The server and all clients must run the same version of this
+mod, so always update them together.
 
 ![In-Game Pinned Recipes](Screens/in-game-screen-pins.jpg)
 
@@ -64,7 +67,7 @@ Only clone or download the repo if you know what you do!
 
 ## Changelog
 
-### Unreleased
+### Version 1.1.0
 
 - Update for 7 Days to Die V3.4, which changes the game code this mod relies on
 - Save pinned recipes by name, so they are not lost when recipe data changes
@@ -96,6 +99,7 @@ Only clone or download the repo if you know what you do!
 - Do not show pins for items without quality as locked after a setting change
 - Do not read the pins from network threads while player data is sent
 - Keep the load order stable, so layout addons are applied on top
+- Draw the lock symbol above the quality number
 
 ### Version 1.0.1
 
