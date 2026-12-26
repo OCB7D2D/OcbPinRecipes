@@ -81,6 +81,7 @@ Only clone or download the repo if you know what you do!
 - Grab enough ingredients when several pins need the same item
 - Show later ingredients when earlier ones are not needed
 - Skip material based recipes when scrolling through alternatives
+- Ignore the grab hot-key while typing in a text field
 
 ### Version 1.0.1
 

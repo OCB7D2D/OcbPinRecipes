@@ -107,7 +107,8 @@ public class XUiC_PinRecipes : XUiController
         if (!XUi.IsGameRunning()) return;
         if (PinRecipesManager.HasInstance && PinRecipesManager.IsMenuOpen())
         {
-            if (KeyBinding != KeyCode.None && Input.GetKeyDown(KeyBinding))
+            if (KeyBinding != KeyCode.None && Input.GetKeyDown(KeyBinding)
+                && !xui.playerUI.windowManager.IsInputActive())
                 PinRecipesManager.Instance.GrabIngredients();
             else if (CtrlAction != null && CtrlAction.WasPressed)
                 PinRecipesManager.Instance.GrabIngredients();
