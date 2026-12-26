@@ -43,7 +43,13 @@ public class PinnedIngredientSDO
     // Call this when user stats have changed
     public void RecalcNeeded(EntityAlive player)
     {
-        if (Recipe.UseIngredientModifier)
+        // Follows the vanilla rules, including the crafting input setting
+        float modifier = XUiM_Recipes.GetCraftingInputModifier(Recipe);
+        if (modifier == 0f)
+        {
+            Need = 0;
+        }
+        else if (Recipe.UseIngredientModifier)
         {
             Need = (int)EffectManager.GetValue(
                  PassiveEffects.CraftingIngredientCount,
@@ -52,6 +58,12 @@ public class PinnedIngredientSDO
                  tags: FastTags<TagGroup.Global>.Parse(Ingredient.
                      itemValue.ItemClass.GetItemName()),
                  craftingTier: RDO.CraftingTier);
+            if (Need > 0)
+            {
+                Need = (int)(Need * modifier);
+                if (XUiM_Recipes.CraftingInputModifier > 0f)
+                    Need = Utils.FastMax(1, Need);
+            }
         }
         else
         {
