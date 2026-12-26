@@ -80,6 +80,7 @@ Only clone or download the repo if you know what you do!
 - Fix crafting from pins with several quality items, and their refund on cancel
 - Grab enough ingredients when several pins need the same item
 - Show later ingredients when earlier ones are not needed
+- Skip material based recipes when scrolling through alternatives
 
 ### Version 1.0.1
 

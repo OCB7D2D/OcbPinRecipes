@@ -178,7 +178,7 @@ public class XUiC_PinnedRecipe : XUiController
         if (RDO == null) return;
         string name = RDO.Recipe.GetName();
         List<Recipe> recipes = CraftingManager.GetRecipes(name);
-        recipes.RemoveAll(x => x.ingredients.Count == 0);
+        recipes.RemoveAll(x => x.ingredients.Count == 0 || x.materialBasedRecipe);
         var mgr = PinRecipesManager.OptInstance;
         if (recipes == null || mgr == null) return;
         var idx = recipes.IndexOf(RDO.Recipe);
