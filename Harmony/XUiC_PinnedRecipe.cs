@@ -184,12 +184,12 @@ public class XUiC_PinnedRecipe : XUiController
     {
         if (RDO == null) return;
         string name = RDO.Recipe.GetName();
-        List<Recipe> recipes = CraftingManager.GetRecipes(name);
+        List<Recipe> recipes = PinRecipesManager.GetAvailableRecipes(name);
         recipes.RemoveAll(x => x.ingredients.Count == 0 || x.materialBasedRecipe);
         var mgr = PinRecipesManager.OptInstance;
-        if (recipes == null || mgr == null) return;
+        if (mgr == null || recipes.Count == 0) return;
+        // Is -1 if the settings hide the pinned recipe by now
         var idx = recipes.IndexOf(RDO.Recipe);
-        if (idx == -1) return;
         idx += (int)(delta * 10f);
         if (idx < 0) idx = recipes.Count - 1;
         if (idx >= recipes.Count) idx = 0;
@@ -261,6 +261,7 @@ public class XUiC_PinnedRecipe : XUiController
         // Check if the recipe is actually unlocked
         if (!XUiM_Recipes.GetRecipeIsUnlocked(xui, Recipe)) return;
         if (!RDO.CraftingRequirementsValid(craftArea)) return;
+        if (!PinRecipesManager.IsRecipeAvailable(Recipe, craftArea)) return;
         // ItemClass klass = ItemClass.GetForId(recipe.itemValueType);
 
         EntityPlayerLocal player = xui.playerUI.entityPlayer;

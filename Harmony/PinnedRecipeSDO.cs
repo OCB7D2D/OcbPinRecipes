@@ -62,6 +62,7 @@ public class PinnedRecipeSDO
         CorrectArea = false;
         if (window == null) return;
         if (!PinRecipesManager.HasInstance) return;
+        if (!PinRecipesManager.IsRecipeAvailable(Recipe, window)) return;
         if (!CraftingRequirementsValid(window)) return;
         if (!IsCorrectCraftingArea(window)) return;
         CorrectArea = true;

@@ -38,7 +38,7 @@ public class XUiC_PinnedRecipeIngredient : XUiController
         if (amount < 1) amount = 1;
 
         string name = ingredient.itemValue.ItemClass.GetItemName();
-        List<Recipe> recipes = CraftingManager.GetRecipes(name);
+        List<Recipe> recipes = PinRecipesManager.GetAvailableRecipes(name);
 
         // Make sure we don't have any recipes without ingredients
         recipes.RemoveAll(recipe => recipe.ingredients.Count == 0);

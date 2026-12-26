@@ -344,13 +344,49 @@ public class PinRecipesManager
         return signature.ToString();
     }
 
-    // Falls back to the first recipe for the item if the data has changed
+    // Whether the game settings allow the recipe in the given crafting
+    // window. Without a window it is enough if it can be crafted anywhere.
+    public static bool IsRecipeAvailable(Recipe recipe,
+        XUiC_CraftingWindowGroup window = null)
+    {
+        if (!World.BiomeProgressionEnabled
+            && recipe.tags.Test_AnySet(XUiM_Recipes.biomeprogressionTag)) return false;
+        if (ItemClass.MaxTechType < ItemClass.ItemTechTypes.T3
+            && recipe.GetOutputItemClass().ItemTechType > ItemClass.MaxTechType) return false;
+        if (recipe.craftingArea == "forge" && recipe.tags.Test_AnySet(XUiM_Recipes.DisableSmelter
+            ? XUiM_Recipes.useSmelterTag : XUiM_Recipes.replaceSmelterTag)) return false;
+        if (window != null && !string.IsNullOrEmpty(window.Workstation))
+            return XUiM_Recipes.WorkstationCrafting;
+        bool isBackpackRecipe = string.IsNullOrEmpty(recipe.craftingArea);
+        bool inBackpack = isBackpackRecipe
+            && XUiM_Recipes.BackpackCrafting != BackpackCraftingOptions.Disabled
+            && XUiM_Recipes.FilterByBackpackSandboxSetting(recipe);
+        if (window != null) return inBackpack;
+        // Backpack recipes can also be crafted at the workbench
+        return inBackpack || XUiM_Recipes.WorkstationCrafting;
+    }
+
+    // Recipes for an item that the game settings allow
+    public static List<Recipe> GetAvailableRecipes(string recipeName)
+    {
+        List<Recipe> recipes = CraftingManager.GetRecipes(recipeName);
+        recipes.RemoveAll(recipe => !IsRecipeAvailable(recipe));
+        return recipes;
+    }
+
+    // Keeps pins the settings currently hide, so they are not lost. Falls
+    // back to another recipe for the item if the data has changed.
     private static Recipe FindRecipe(string recipeName, string signature)
     {
         List<Recipe> recipes = CraftingManager.GetRecipes(recipeName);
         return recipes.Find(recipe => GetRecipeSignature(recipe) == signature)
-            ?? recipes.Find(recipe => recipe.ingredients.Count > 0 && !recipe.materialBasedRecipe)
-            ?? CraftingManager.GetRecipe(recipeName);
+            ?? GetAvailableRecipes(recipeName).Find(IsPinnable)
+            ?? recipes.Find(IsPinnable);
+    }
+
+    private static bool IsPinnable(Recipe recipe)
+    {
+        return recipe.ingredients.Count > 0 && !recipe.materialBasedRecipe;
     }
 
     private void StoreRecipesForPlayer(int entityId)
