@@ -86,6 +86,7 @@ Only clone or download the repo if you know what you do!
 - Fix quality items being pinned and crafted without a valid quality
 - Respect the crafting progression and max tier settings for pinned recipes
 - Show ingredients on pins that only higher qualities need
+- Do not offer crafting while a required quality item is missing
 
 ### Version 1.0.1
 

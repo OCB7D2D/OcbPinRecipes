@@ -69,6 +69,9 @@ public class PinnedIngredientSDO
         {
             Need = Ingredient.count;
         }
+        // Vanilla asks for one item if a quality ingredient has no count
+        if (Need == 0 && modifier != 0f && Ingredient.itemValue.HasQuality)
+            Need = 1;
     }
 
     // Call this when inventory has changed

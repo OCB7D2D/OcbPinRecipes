@@ -264,7 +264,6 @@ public class XUiC_PinnedRecipe : XUiController
         // ItemClass klass = ItemClass.GetForId(recipe.itemValueType);
 
         EntityPlayerLocal player = xui.playerUI.entityPlayer;
-        bool freeCrafting = XUiM_Recipes.GetCraftingInputModifier(Recipe) == 0f;
         // Keep one entry per item, as inventory checks look at each on its own
         List<ItemStack> needed = new List<ItemStack>();
         bool hasQualityIngredient = false;
@@ -274,12 +273,8 @@ public class XUiC_PinnedRecipe : XUiController
             ingredient.RecalcNeeded(player);
             var itemValue = ingredient.Ingredient.itemValue;
             int count = ingredient.Need;
-            if (itemValue.HasQuality)
-            {
-                // This branch is called for e.g. car batteries
-                hasQualityIngredient = true;
-                if (count == 0 && !freeCrafting) count = 1;
-            }
+            // This is the case for e.g. car batteries
+            if (itemValue.HasQuality) hasQualityIngredient = true;
             if (count <= 0) continue;
             ItemStack entry = needed.Find(x => x.itemValue.type == itemValue.type);
             if (entry != null) entry.count += count;
