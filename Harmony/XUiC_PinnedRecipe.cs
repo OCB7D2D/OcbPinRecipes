@@ -306,7 +306,13 @@ public class XUiC_PinnedRecipe : XUiController
             else
             {
                 List<ItemStack> removed = new List<ItemStack>();
-                xui.PlayerInventory.RemoveItems(needed, batchSize, removed);
+                foreach (ItemStack entry in needed)
+                    if (entry.itemValue.HasQuality)
+                        RemoveQualityItems(entry.itemValue.type,
+                            entry.count * batchSize, removed);
+                // Also tells the UI about the slots changed above
+                xui.PlayerInventory.RemoveItems(needed.FindAll(
+                    x => !x.itemValue.HasQuality), batchSize, removed);
                 if (hasQualityIngredient)
                 {
                     batch.ingredients.Clear();
@@ -341,6 +347,35 @@ public class XUiC_PinnedRecipe : XUiController
         {
             RDO.SetCount(amount - queued);
             SetAllChildrenDirty();
+        }
+    }
+
+    // The game removes whatever comes first, so we pick the slots ourselves
+    private void RemoveQualityItems(int type, int count, List<ItemStack> removed)
+    {
+        Bag bag = xui.PlayerInventory.Backpack;
+        Inventory toolbelt = xui.PlayerInventory.Toolbelt;
+        var found = new List<(ItemStack stack, System.Action clear)>();
+        for (int i = 0; i < bag.SlotCount; i++)
+        {
+            int slot = i;
+            ItemStack stack = bag.ItemGrid[slot];
+            if (PinRecipesManager.IsUsable(stack, type))
+                found.Add((stack.Clone(), () => bag.SetSlot(slot, ItemStack.Empty.Clone())));
+        }
+        for (int i = 0; i < toolbelt.Length; i++)
+        {
+            int slot = i;
+            ItemStack stack = toolbelt.GetStackAt(slot);
+            if (PinRecipesManager.IsUsable(stack, type))
+                found.Add((stack.Clone(), () => toolbelt.SetItem(slot, ItemStack.Empty.Clone())));
+        }
+        found.Sort((a, b) => PinRecipesManager
+            .CompareForUse(a.stack.itemValue, b.stack.itemValue));
+        for (int n = 0; n < found.Count && n < count; n++)
+        {
+            removed.Add(found[n].stack);
+            found[n].clear();
         }
     }
 

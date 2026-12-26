@@ -443,6 +443,22 @@ public class PinRecipesManager
 
     private readonly Dictionary<int, ItemStack> ingredients = new Dictionary<int, ItemStack>();
 
+    // Items with installed mods are never used up
+    public static bool IsUsable(ItemStack stack, int type)
+    {
+        if (stack == null || stack.IsEmpty()) return false;
+        ItemValue value = stack.itemValue;
+        return value.type == type && !(value.HasModSlots && value.HasMods());
+    }
+
+    // Order in which items are used up: lowest quality, then most worn
+    public static int CompareForUse(ItemValue a, ItemValue b)
+    {
+        int result = a.Quality.CompareTo(b.Quality);
+        return result != 0 ? result
+            : a.PercentUsesLeft.CompareTo(b.PercentUsesLeft);
+    }
+
     public bool GrabRequiredItems(XUiM_PlayerInventory inventory,
         ItemStackGrid grid, ItemStack[] items, List<PinnedRecipeSDO> recipes)
     {
@@ -465,12 +481,18 @@ public class PinRecipesManager
             // Subtract what we carry only once, after summing up all pins
             int remaining = ingredient.Value.count
                 - inventory.GetItemCount(ingredient.Value.itemValue);
-            for (int index = 0; index < items.Length && remaining > 0; index++)
+            List<int> slots = new List<int>();
+            for (int index = 0; index < items.Length; index++)
+                if (!grid.IsSlotLocked(index) && IsUsable(items[index], ingredient.Key))
+                    slots.Add(index);
+            slots.Sort((a, b) =>
             {
-                ItemStack source = items[index];
-                if (grid.IsSlotLocked(index) || source == null || source.IsEmpty()) continue;
-                ItemValue value = source.itemValue;
-                if (value.type != ingredient.Key || (value.HasModSlots && value.HasMods())) continue;
+                int result = CompareForUse(items[a].itemValue, items[b].itemValue);
+                return result != 0 ? result : a - b;
+            });
+            for (int n = 0; n < slots.Count && remaining > 0; n++)
+            {
+                ItemStack source = items[slots[n]];
                 ItemStack stack = source.Clone();
                 int count = stack.count = Utils.FastMin(remaining, source.count);
                 inventory.AddItem(stack);
