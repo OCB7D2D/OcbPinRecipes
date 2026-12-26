@@ -82,6 +82,7 @@ Only clone or download the repo if you know what you do!
 - Show later ingredients when earlier ones are not needed
 - Skip material based recipes when scrolling through alternatives
 - Ignore the grab hot-key while typing in a text field
+- Respect perks and the crafting output setting in pin titles and double-click
 
 ### Version 1.0.1
 

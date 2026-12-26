@@ -9,10 +9,17 @@ public class XUiC_PinnedRecipe : XUiController
     public int Amount => RDO == null ? -1 : RDO.Count;
 
     // Add count into title (if more than one)
-    public string Title =>
-        (RDO?.Recipe?.count ?? 1) == 1 ? RDO?.Title
-        : string.Format("{0} [ff6033](x{1})[-]",
-            RDO?.Title, RDO?.Recipe?.count ?? 1);
+    public string Title
+    {
+        get
+        {
+            if (RDO?.Recipe == null) return RDO?.Title;
+            // Includes perks and the crafting output setting
+            int count = XUiM_Recipes.GetRecipeCraftOutputCount(xui, RDO.Recipe);
+            return count == 1 ? RDO.Title
+                : string.Format("{0} [ff6033](x{1})[-]", RDO.Title, count);
+        }
+    }
 
     public string IconImg => RDO?.IconImg;
     public string IconTint => RDO?.IconTint;
