@@ -88,6 +88,7 @@ Only clone or download the repo if you know what you do!
 - Show ingredients on pins that only higher qualities need
 - Do not offer crafting while a required quality item is missing
 - Update pinned counts for gear and buffs when a crafting window opens
+- Show the grab controller hint in vehicle storage too
 
 ### Version 1.0.1
 

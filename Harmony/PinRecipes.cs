@@ -410,9 +410,14 @@ public class PinRecipes : IModApi
     [HarmonyPatch("OnOpen")]
     public class XUiC_BagStorageWindowGroup_OnOpen
     {
-        static void Postfix()
+        static void Postfix(XUiC_BagStorageWindowGroup __instance)
         {
             PinRecipesManager.OptInstance?.SetWidgetsDirty();
+            if (XUiC_PinRecipes.CtrlAction == null || __instance.Bag == null) return;
+            var callouts = __instance.xui.CalloutWindow;
+            callouts?.AddCallout(XUiC_PinRecipes.CtrlBtn,
+                "igcoPinGrab", XUiC_GamepadCalloutWindow.CalloutType.MenuLoot);
+            callouts?.EnableCallouts(XUiC_GamepadCalloutWindow.CalloutType.MenuLoot);
         }
     }
 
@@ -420,8 +425,11 @@ public class PinRecipes : IModApi
     [HarmonyPatch("OnClose")]
     public class XUiC_BagStorageWindowGroup_OnClose
     {
-        static void Postfix()
+        static void Postfix(XUiC_BagStorageWindowGroup __instance)
         {
+            var callouts = __instance.xui.CalloutWindow;
+            callouts?.ClearCallouts(XUiC_GamepadCalloutWindow.CalloutType.MenuLoot);
+            callouts?.DisableCallouts(XUiC_GamepadCalloutWindow.CalloutType.MenuLoot);
             PinRecipesManager.OptInstance?.SetWidgetsDirty();
         }
     }
