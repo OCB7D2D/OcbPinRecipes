@@ -41,7 +41,9 @@ public class PinnedRecipeSDO
 
     public int MaxQuality()
     {
-        return QualityInfo.qualityColors.Length - 1;
+        // Limited by the crafting max tier setting
+        return Math.Min(QualityInfo.qualityColors.Length - 1,
+            XUiM_Recipes.CraftingMaxTier);
     }
 
     // Update the multiplier
@@ -82,6 +84,9 @@ public class PinnedRecipeSDO
         var player = PinRecipesManager.Instance.Player;
         // Bail out early if no user is attached yet
         if (player == null) return;
+        // The setting may have been lowered since the recipe was pinned
+        if (CraftingTier > MaxQuality() && MaxQuality() > 0)
+            CraftingTier = MaxQuality();
         // Set before counting, as ingredients may depend on the tier
         AssignMissingTier(player);
         // Also cache a few things from ingredients
@@ -193,12 +198,8 @@ public class PinnedRecipeSDO
     {
         if (Recipe == null) return false;
         var player = PinRecipesManager.Instance.Player;
-        int craftingTier = (int)EffectManager.GetValue(
-            PassiveEffects.CraftingTier,
-            _originalValue: 1f,
-            _entity: player,
-            _recipe: Recipe,
-            tags: Recipe.tags);
+        // Also covers disabled crafting progression
+        int craftingTier = Recipe.GetCraftingTier(player);
         int requiredTier = CraftingTier > 0
             ? CraftingTier
             : Recipe.craftingTier;
