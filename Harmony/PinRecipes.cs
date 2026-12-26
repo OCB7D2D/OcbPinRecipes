@@ -201,6 +201,17 @@ public class PinRecipes : IModApi
         }
     }
 
+    // Copy the pins while the game collects the player data
+    [HarmonyPatch(typeof(PlayerDataFile))]
+    [HarmonyPatch("FromPlayer")]
+    public class PlayerDataFile_FromPlayer
+    {
+        static void Postfix(EntityPlayer _player)
+        {
+            PinRecipesManager.OptInstance?.SnapshotPlayer(_player);
+        }
+    }
+
     // Patch player data write to append our data
     [HarmonyPatch(typeof(PlayerDataFile))]
     [HarmonyPatch("Write")]
@@ -212,7 +223,7 @@ public class PinRecipes : IModApi
             PlayerDataFile __instance,
             PooledBinaryWriter _bw)
         {
-            PinRecipesManager.Instance.WritePlayerData(_bw, __instance.id);
+            PinRecipesManager.WritePlayerData(_bw, __instance.id);
         }
     }
 
@@ -228,7 +239,7 @@ public class PinRecipes : IModApi
             PooledBinaryReader _br,
             StreamModeRead _eStreamMode)
         {
-            PinRecipesManager.Instance.ReadPlayerData(_br, __instance.id, _eStreamMode);
+            PinRecipesManager.ReadPlayerData(_br, __instance.id, _eStreamMode);
         }
     }
 

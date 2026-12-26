@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Text;
 
 public class PinRecipesManager
@@ -28,8 +29,10 @@ public class PinRecipesManager
         }
     }
 
-    private readonly Dictionary<int, List<SavedPinnedRecipe>> _savedRecipesByPlayer =
-        new Dictionary<int, List<SavedPinnedRecipe>>();
+    // Player data is read and written on network threads, so those only use
+    // this store. The lists in it are never changed once they are added.
+    private static readonly ConcurrentDictionary<int, List<SavedPinnedRecipe>>
+        savedRecipesByPlayer = new ConcurrentDictionary<int, List<SavedPinnedRecipe>>();
 
     public List<XUiC_PinnedRecipe> Slots = new List<XUiC_PinnedRecipe>();
 
@@ -86,14 +89,19 @@ public class PinRecipesManager
     // Unload and reset singleton
     public static void Clear()
     {
-        if (instance == null) return;
-        instance.DetachPlayerAndInventory();
-        instance.Recipes.Clear();
-        instance.Slots.Clear();
-        instance.Windows.Clear();
-        instance.windowsWithActionSet.Clear();
-        instance._savedRecipesByPlayer.Clear();
-        instance.CraftArea = null;
+        // A dedicated server has stored data, but may have no instance
+        instance?.ClearInstance();
+        savedRecipesByPlayer.Clear();
+    }
+
+    private void ClearInstance()
+    {
+        DetachPlayerAndInventory();
+        Recipes.Clear();
+        Slots.Clear();
+        Windows.Clear();
+        windowsWithActionSet.Clear();
+        CraftArea = null;
         instance = null;
     }
 
@@ -269,7 +277,7 @@ public class PinRecipesManager
     // Without our "fix", the recipes would then get somewhat synced.
     // I believe under the hood this may also trigger other edge cases.
     // Btw. we store into `Saves/{World}/{SaveGame}/Player/EOS_XYZ.ttp`
-    public void ReadPlayerData(PooledBinaryReader br, int entityId, StreamModeRead streamMode)
+    public static void ReadPlayerData(PooledBinaryReader br, int entityId, StreamModeRead streamMode)
     {
         List<SavedPinnedRecipe> savedRecipes = new List<SavedPinnedRecipe>();
         long startPosition = br.BaseStream.Position;
@@ -328,9 +336,20 @@ public class PinRecipesManager
             Log.Warning("OcbPinRecipes: Vanilla game detected, user data will be upgraded");
         }
 
-        _savedRecipesByPlayer[entityId] = savedRecipes;
-        if (Player != null && Player.entityId == entityId)
-            LoadRecipesForPlayer(entityId);
+        savedRecipesByPlayer[entityId] = savedRecipes;
+        // Loading updates the UI, which only the main thread may do. Else
+        // the recipes are loaded once the player gets attached.
+        if (ThreadManager.IsMainThread() && instance?.Player != null
+            && instance.Player.entityId == entityId)
+            instance.LoadRecipesForPlayer(entityId);
+    }
+
+    // The game collects player data on the main thread before it is saved
+    // or sent, so copy our pins at the same time
+    public void SnapshotPlayer(EntityPlayer player)
+    {
+        if (Player != null && player != null && Player.entityId == player.entityId)
+            StoreRecipesForPlayer(Player.entityId);
     }
 
     // Identifies one of several recipes that produce the same item
@@ -395,13 +414,13 @@ public class PinRecipesManager
         foreach (PinnedRecipeSDO recipe in Recipes)
             savedRecipes.Add(new SavedPinnedRecipe(recipe.Recipe.GetName(),
                 recipe.Count, recipe.CraftingTier, GetRecipeSignature(recipe.Recipe)));
-        _savedRecipesByPlayer[entityId] = savedRecipes;
+        savedRecipesByPlayer[entityId] = savedRecipes;
     }
 
     private void LoadRecipesForPlayer(int entityId)
     {
         Recipes.Clear();
-        if (_savedRecipesByPlayer.TryGetValue(entityId, out List<SavedPinnedRecipe> savedRecipes))
+        if (savedRecipesByPlayer.TryGetValue(entityId, out List<SavedPinnedRecipe> savedRecipes))
         {
             foreach (SavedPinnedRecipe savedRecipe in savedRecipes)
             {
@@ -416,15 +435,9 @@ public class PinRecipesManager
     }
 
     // Append the matching player's pinned recipes to their player data
-    public void WritePlayerData(PooledBinaryWriter bw, int entityId)
+    public static void WritePlayerData(PooledBinaryWriter bw, int entityId)
     {
-        List<SavedPinnedRecipe> savedRecipes;
-        if (Player != null && Player.entityId == entityId)
-        {
-            StoreRecipesForPlayer(entityId);
-            savedRecipes = _savedRecipesByPlayer[entityId];
-        }
-        else if (!_savedRecipesByPlayer.TryGetValue(entityId, out savedRecipes))
+        if (!savedRecipesByPlayer.TryGetValue(entityId, out List<SavedPinnedRecipe> savedRecipes))
         {
             savedRecipes = new List<SavedPinnedRecipe>();
         }
