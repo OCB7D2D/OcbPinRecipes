@@ -38,7 +38,8 @@ public class XUiC_PinnedRecipe : XUiController
             uiIngredients[n].SetIngredient(null);
         }
         // Add ingredients for the current recipe
-        for (int i = 0, n = 0; i < uiIngredients.Length; i++)
+        for (int i = 0, n = 0; i < RDO.Ingredients.Count
+            && n < uiIngredients.Length; i++)
         {
             var ingredient = RDO.GetIngredient(i);
             if (ingredient != null && ingredient.Need > 0)
